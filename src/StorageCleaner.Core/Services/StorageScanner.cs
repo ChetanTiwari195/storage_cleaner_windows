@@ -101,6 +101,56 @@ namespace StorageCleaner.Core.Services
             });
         }
 
+        public void PruneDeletedItems(ScanResult result, CleanupSummary summary)
+        {
+            if (result == null || result.RootFolder == null || summary == null) return;
+
+            HashSet<string> deletedFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            HashSet<string> deletedFolders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            for (int i = 0; i < summary.Results.Count; i++)
+            {
+                CleanupItemResult r = summary.Results[i];
+                if (!r.Succeeded || string.IsNullOrEmpty(r.FullPath)) continue;
+                if (r.IsFolder) deletedFolders.Add(PathHelper.NormalizePath(r.FullPath));
+                else deletedFiles.Add(PathHelper.NormalizePath(r.FullPath));
+            }
+
+            if (deletedFiles.Count == 0 && deletedFolders.Count == 0) return;
+
+            PruneNodeRecursive(result.RootFolder, deletedFiles, deletedFolders);
+            RebuildAggregates(result, null);
+        }
+
+        private static void PruneNodeRecursive(
+            FolderNode node,
+            HashSet<string> deletedFiles,
+            HashSet<string> deletedFolders)
+        {
+            if (node == null) return;
+
+            if (node.Files.Count > 0 && deletedFiles.Count > 0)
+            {
+                node.Files.RemoveAll(delegate(ScannedFileItem f)
+                {
+                    return deletedFiles.Contains(PathHelper.NormalizePath(f.FullPath));
+                });
+            }
+
+            if (node.SubFolders.Count > 0)
+            {
+                node.SubFolders.RemoveAll(delegate(FolderNode sub)
+                {
+                    return deletedFolders.Contains(PathHelper.NormalizePath(sub.FullPath));
+                });
+
+                for (int i = 0; i < node.SubFolders.Count; i++)
+                {
+                    PruneNodeRecursive(node.SubFolders[i], deletedFiles, deletedFolders);
+                }
+            }
+        }
+
         private void CollectChangedFolders(FolderNode node, List<FolderNode> changed, CancellationToken ct)
         {
             if (node == null || ct.IsCancellationRequested) return;

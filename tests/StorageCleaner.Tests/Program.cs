@@ -35,6 +35,7 @@ namespace StorageCleaner.Tests
             RunTest("DuplicateDetector_FindsExactDuplicatesAndSkipsMiddleCollisions", TestDuplicateDetector);
             RunTest("ScanExporter_ExportsCsvAndJson", TestScanExporter);
             RunTest("StorageScanner_RescanFolderAndChangedDirectories", TestRescanChangedDirectories);
+            RunTest("StorageScanner_PruneDeletedItemsUpdatesTreeAndTotals", TestPruneDeletedItems);
 
             Console.WriteLine();
             Console.WriteLine(string.Format("Results: {0} passed, {1} failed", _passed, _failed));
@@ -533,6 +534,37 @@ namespace StorageCleaner.Tests
                 AssertTrue(csvText.Contains("Name,FullPath"), "CSV header expected");
                 AssertTrue(csvText.Contains("\"hello,\"\"world\"\".tmp\""), "CSV escaping expected");
                 AssertTrue(jsonText.Contains("totalScannedBytes") && jsonText.Contains("2048"), "JSON summary expected");
+            }
+            finally
+            {
+                DeleteTempDirForce(tempRoot);
+            }
+        }
+
+        private static void TestPruneDeletedItems()
+        {
+            string tempRoot = CreateTempDir("prune_test");
+            try
+            {
+                string sub = Path.Combine(tempRoot, "Sub");
+                Directory.CreateDirectory(sub);
+                string f1 = Path.Combine(tempRoot, "keep.bin");
+                string f2 = Path.Combine(sub, "delete.tmp");
+                WriteSizedFile(f1, 400);
+                WriteSizedFile(f2, 600);
+
+                StorageScanner scanner = new StorageScanner(new ClassificationEngine(RulesConfigLoader.CreateDefault()));
+                ScanResult result = scanner.ScanAsync(tempRoot, null, CancellationToken.None).GetAwaiter().GetResult();
+                AssertEqual(1000L, result.TotalScannedBytes, "Initial total bytes");
+                AssertEqual(2, result.TotalFilesCount, "Initial file count");
+
+                CleanupSummary summary = new CleanupSummary();
+                summary.Results.Add(new CleanupItemResult { FullPath = f2, IsFolder = false, SizeBytes = 600, Succeeded = true });
+                scanner.PruneDeletedItems(result, summary);
+
+                AssertEqual(400L, result.TotalScannedBytes, "Total bytes after prune");
+                AssertEqual(1, result.TotalFilesCount, "File count after prune");
+                AssertEqual(1, result.EmptyFolders.Count, "Sub should now be detected as empty folder");
             }
             finally
             {

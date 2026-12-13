@@ -1442,7 +1442,6 @@ namespace StorageCleaner.App.ViewModels
 
             string scanRootToRescan = _currentScan != null ? _currentScan.RootPath : TargetScanPath;
             string cleanupStatusSummary = null;
-            bool shouldRescan = false;
 
             try
             {
@@ -1480,17 +1479,20 @@ namespace StorageCleaner.App.ViewModels
                 RefreshDrives();
 
                 cleanupStatusSummary = string.Format(
-                    "Cleanup finished: {0:N0} moved to Recycle Bin ({1} reclaimed), {2:N0} failed/blocked.",
+                    "Cleanup finished: {0:N0} deleted ({1} reclaimed), {2:N0} failed/blocked.",
                     summary.SucceededCount,
                     PathHelper.FormatBytes(summary.ReclaimedBytes),
                     summary.FailedCount);
                 StatusMessage = cleanupStatusSummary;
 
-                RemoveSucceededItemsFromScan(summary);
+                if (summary.SucceededCount > 0 && _currentScan != null)
+                {
+                    _scanner.PruneDeletedItems(_currentScan, summary);
+                    ApplyScanResult(_currentScan);
+                }
+
                 ClearAllSelections();
                 NavigateTo("CleanupSummary");
-
-                shouldRescan = summary.SucceededCount > 0 && !string.IsNullOrWhiteSpace(scanRootToRescan);
             }
             catch (Exception ex)
             {
@@ -1500,11 +1502,6 @@ namespace StorageCleaner.App.ViewModels
             finally
             {
                 IsCleaning = false;
-            }
-
-            if (shouldRescan)
-            {
-                await RunScanCoreAsync(scanRootToRescan, false, cleanupStatusSummary);
             }
         }
 
