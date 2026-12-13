@@ -449,7 +449,7 @@
                         </DockPanel>
 
                         <Border BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="4" Padding="2" Background="White">
-                            <ctrl:TreemapControl x:Name="TreemapView" RootNode="{Binding TreemapNode}" FolderActivated="TreemapView_FolderActivated"/>
+                            <ctrl:TreemapControl x:Name="TreemapView" RootNode="{Binding TreemapNode}" FolderActivated="TreemapView_FolderActivated" OpenFolderRequested="TreemapView_OpenFolderRequested"/>
                         </Border>
                     </DockPanel>
                 </Border>

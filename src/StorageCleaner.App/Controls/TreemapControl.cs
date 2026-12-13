@@ -18,6 +18,7 @@ namespace StorageCleaner.App.Controls
             new FrameworkPropertyMetadata(null, OnRootNodeChanged));
 
         public event Action<FolderNode> FolderActivated;
+        public event Action<string> OpenFolderRequested;
 
         private sealed class TreemapItem
         {
@@ -302,6 +303,40 @@ namespace StorageCleaner.App.Controls
                     Action<FolderNode> handler = FolderActivated;
                     if (handler != null) handler(target);
                 };
+            }
+
+            if (!string.IsNullOrEmpty(item.FullPath))
+            {
+                ContextMenu menu = new ContextMenu();
+                string targetPath = item.FullPath;
+
+                MenuItem openMenuItem = new MenuItem
+                {
+                    Header = item.IsFolder ? "Open Folder in Explorer" : "Open Containing Folder in Explorer"
+                };
+                openMenuItem.Click += delegate
+                {
+                    Action<string> handler = OpenFolderRequested;
+                    if (handler != null) handler(targetPath);
+                };
+                menu.Items.Add(openMenuItem);
+
+                if (item.IsFolder && item.Folder != null)
+                {
+                    FolderNode drillTarget = item.Folder;
+                    MenuItem drillMenuItem = new MenuItem
+                    {
+                        Header = "Drill Down into Folder"
+                    };
+                    drillMenuItem.Click += delegate
+                    {
+                        Action<FolderNode> handler = FolderActivated;
+                        if (handler != null) handler(drillTarget);
+                    };
+                    menu.Items.Add(drillMenuItem);
+                }
+
+                tile.ContextMenu = menu;
             }
 
             tile.MouseEnter += delegate { tile.Opacity = 0.85; };

@@ -29,5 +29,14 @@ namespace StorageCleaner.App
                 vm.TreemapNode = folder;
             }
         }
+
+        private void TreemapView_OpenFolderRequested(string path)
+        {
+            MainViewModel vm = DataContext as MainViewModel;
+            if (vm != null && !string.IsNullOrEmpty(path))
+            {
+                vm.OpenInExplorerCommand.Execute(path);
+            }
+        }
     }
 }
