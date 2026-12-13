@@ -65,7 +65,22 @@ namespace StorageCleaner.App.ViewModels
 
         public bool CanSelect
         {
-            get { return Safety != SafetyLevel.Protected; }
+            get
+            {
+                if (SourceFile != null) return SourceFile.CanSelect;
+                if (SourceFolder != null) return SourceFolder.CanSelect;
+                return Safety != SafetyLevel.Protected;
+            }
+        }
+
+        public void RefreshCanSelect()
+        {
+            OnPropertyChanged("CanSelect");
+            if (!CanSelect && _isSelected)
+            {
+                _isSelected = false;
+                OnPropertyChanged("IsSelected");
+            }
         }
 
         public string CategoryDisplay
@@ -156,6 +171,16 @@ namespace StorageCleaner.App.ViewModels
         public bool CanSelect
         {
             get { return Node.CanSelect; }
+        }
+
+        public void RefreshCanSelect()
+        {
+            OnPropertyChanged("CanSelect");
+            if (!CanSelect && _isSelected)
+            {
+                _isSelected = false;
+                OnPropertyChanged("IsSelected");
+            }
         }
 
         public bool IsSelected

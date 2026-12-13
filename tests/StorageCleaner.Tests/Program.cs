@@ -28,6 +28,8 @@ namespace StorageCleaner.Tests
             RunTest("StorageScanner_SkipsDirectoryJunctionsWithoutLoopOrDoubleCount", TestStorageScannerSkipsJunctions);
             RunTest("CleanupEngine_ValidationBlocksProtectedLockedAndModifiedItems", TestCleanupEngineValidation);
             RunTest("CleanupEngine_ReportsDeletionProgress", TestCleanupProgressReporting);
+            RunTest("CleanupEngine_SafeModeOffUsesPermanentDeleteAndStillProtectsDriveRoot", TestSafeModeOffBehavior);
+            RunTest("RulesConfigLoader_SaveAndReloadRoundTrip", TestRulesSaveAndReload);
             RunTest("LocalHistoryStore_PersistsHistoryAndSettings", TestLocalHistoryStore);
             RunTest("DriveService_EnumeratesReadyDrives", TestDriveService);
             RunTest("DuplicateDetector_FindsExactDuplicatesAndSkipsMiddleCollisions", TestDuplicateDetector);
@@ -737,6 +739,76 @@ namespace StorageCleaner.Tests
             }
         }
 
+        private static void TestSafeModeOffBehavior()
+        {
+            string tempRoot = CreateTempDir("safe_mode_off");
+            try
+            {
+                string dllPath = Path.Combine(tempRoot, "custom.dll");
+                WriteSizedFile(dllPath, 128);
+
+                SpyRecycleBinDeleter spy = new SpyRecycleBinDeleter();
+                CleanupEngine engine = new CleanupEngine(new ClassificationEngine(RulesConfigLoader.CreateDefault()), spy);
+
+                List<CleanupCandidateSnapshot> items = new List<CleanupCandidateSnapshot>
+                {
+                    new CleanupCandidateSnapshot
+                    {
+                        FullPath = @"C:\",
+                        IsFolder = true,
+                        ExpectedSizeBytes = 0,
+                        Safety = SafetyLevel.Protected,
+                        Category = FileCategory.System
+                    },
+                    new CleanupCandidateSnapshot
+                    {
+                        FullPath = dllPath,
+                        IsFolder = false,
+                        ExpectedSizeBytes = 128,
+                        ExpectedModifiedUtc = File.GetLastWriteTimeUtc(dllPath),
+                        Safety = SafetyLevel.Protected,
+                        Category = FileCategory.System
+                    }
+                };
+
+                CleanupSummary summary = engine.DeleteItems(items, null, false);
+                AssertEqual(1, summary.SucceededCount, "Protected file should delete when SafeMode is OFF");
+                AssertEqual(1, summary.FailedCount, "Drive root C:\\ must always remain blocked");
+                AssertEqual(0, spy.DeletedFiles.Count, "SafeMode OFF must not send to Recycle Bin");
+                AssertEqual(1, spy.PermanentDeletedFiles.Count, "SafeMode OFF must invoke permanent deletion");
+                AssertEqual(dllPath, spy.PermanentDeletedFiles[0], "Deleted file path");
+            }
+            finally
+            {
+                DeleteTempDirForce(tempRoot);
+            }
+        }
+
+        private static void TestRulesSaveAndReload()
+        {
+            string tempRoot = CreateTempDir("rules_save");
+            try
+            {
+                string targetPath = Path.Combine(tempRoot, "rules.json");
+                ClassificationRulesConfig cfg = RulesConfigLoader.CreateDefault();
+                cfg.ProtectedPaths.Add(@"D:\CriticalBackup");
+                cfg.TemporaryExtensions.Add(".customtmp");
+                cfg.LargeFileThresholdMB = 333;
+
+                string savedPath = RulesConfigLoader.Save(cfg, targetPath);
+                AssertEqual(targetPath, savedPath, "Saved path should match target");
+
+                ClassificationRulesConfig reloaded = RulesConfigLoader.LoadOrDefault(savedPath);
+                AssertEqual(333, reloaded.LargeFileThresholdMB, "Reloaded LargeFileThresholdMB");
+                AssertTrue(reloaded.ProtectedPaths.Contains(@"D:\CriticalBackup"), "Reloaded custom ProtectedPath");
+                AssertTrue(reloaded.TemporaryExtensions.Contains(".customtmp"), "Reloaded custom TemporaryExtension");
+            }
+            finally
+            {
+                DeleteTempDirForce(tempRoot);
+            }
+        }
+
         private sealed class SynchronousProgress<T> : IProgress<T>
         {
             private readonly Action<T> _handler;
@@ -744,10 +816,12 @@ namespace StorageCleaner.Tests
             public void Report(T value) { _handler(value); }
         }
 
-        private sealed class SpyRecycleBinDeleter : IRecycleBinDeleter
+        private sealed class SpyRecycleBinDeleter : IRecycleBinDeleter, IPermanentDeleter
         {
             public readonly List<string> DeletedFiles = new List<string>();
             public readonly List<string> DeletedDirectories = new List<string>();
+            public readonly List<string> PermanentDeletedFiles = new List<string>();
+            public readonly List<string> PermanentDeletedDirectories = new List<string>();
 
             public void MoveFileToRecycleBin(string fullPath)
             {
@@ -757,6 +831,16 @@ namespace StorageCleaner.Tests
             public void MoveDirectoryToRecycleBin(string fullPath)
             {
                 DeletedDirectories.Add(fullPath);
+            }
+
+            public void DeleteFilePermanently(string fullPath)
+            {
+                PermanentDeletedFiles.Add(fullPath);
+            }
+
+            public void DeleteDirectoryPermanently(string fullPath)
+            {
+                PermanentDeletedDirectories.Add(fullPath);
             }
         }
     }

@@ -20,6 +20,24 @@
         <conv:BoolToVisibilityConverter x:Key="BoolVisConv"/>
         <conv:EqualityToVisibilityConverter x:Key="EqVisConv"/>
         <conv:UtcToLocalStringConverter x:Key="UtcConv"/>
+
+        <DataTemplate x:Key="RuleEditorTemplate" DataType="{x:Type vm:RuleGroupEditorViewModel}">
+            <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="13.5" Foreground="{StaticResource TextPrimary}"/>
+                    <TextBlock Text="{Binding Description}" FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,8"/>
+
+                    <DockPanel Margin="0,0,0,8">
+                        <Button DockPanel.Dock="Right" Content="Remove Selected" Style="{StaticResource SecondaryButton}" Command="{Binding RemoveSelectedCommand}" Margin="6,0,0,0" Padding="10,5" FontSize="12"/>
+                        <Button DockPanel.Dock="Right" Content="Browse..." Style="{StaticResource SecondaryButton}" Command="{Binding BrowseFolderCommand}" Margin="6,0,0,0" Padding="10,5" FontSize="12" Visibility="{Binding SupportsFolderBrowse, Converter={StaticResource BoolVisConv}}"/>
+                        <Button DockPanel.Dock="Right" Content="+ Add" Style="{StaticResource PrimaryButton}" Command="{Binding AddItemCommand}" Margin="6,0,0,0" Padding="12,5" FontSize="12"/>
+                        <TextBox Text="{Binding NewItemText, UpdateSourceTrigger=PropertyChanged}" Padding="8,5" BorderBrush="#CBD5E1" BorderThickness="1" FontSize="12" ToolTip="{Binding InputHint}"/>
+                    </DockPanel>
+
+                    <ListBox ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}" Height="125" BorderBrush="#CBD5E1" BorderThickness="1" Background="White" FontFamily="Consolas" FontSize="12"/>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
     </Window.Resources>
 
     <Grid>
@@ -38,8 +56,22 @@
 
                 <Border DockPanel.Dock="Bottom" Background="#1E293B" CornerRadius="6" Padding="10" Margin="4,10,4,0">
                     <StackPanel>
-                        <TextBlock Text="Safe Mode Active" Foreground="#4ADE80" FontWeight="SemiBold" FontSize="12"/>
-                        <TextBlock Text="Deletions use Windows Recycle Bin only. Protected system paths are locked." Foreground="#94A3B8" FontSize="11" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                        <DockPanel>
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource PillToggleStyle}" IsChecked="{Binding SafeModeEnabled, Mode=TwoWay}" ToolTip="Toggle Safe Mode ON or OFF"/>
+                            <TextBlock Text="{Binding SafeModeStatusTitle}" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="#F87171"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding SafeModeEnabled}" Value="True">
+                                                <Setter Property="Foreground" Value="#4ADE80"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </DockPanel>
+                        <TextBlock Text="{Binding SafeModeStatusDescription}" Foreground="#94A3B8" FontSize="11" TextWrapping="Wrap" Margin="0,5,0,0"/>
                     </StackPanel>
                 </Border>
 
@@ -124,7 +156,7 @@
                                 <TextBlock Text="{Binding SelectedTotalBytes, Converter={StaticResource BytesConv}, StringFormat=({0})}" Foreground="#1D4ED8" FontWeight="SemiBold" FontSize="12.5"/>
                             </StackPanel>
                         </Border>
-                        <Button Content="Move to Recycle Bin" Style="{StaticResource DangerButton}" Command="{Binding CleanSelectedCommand}"/>
+                        <Button Content="{Binding CleanActionButtonText}" Style="{StaticResource DangerButton}" Command="{Binding CleanSelectedCommand}"/>
                     </StackPanel>
                 </Grid>
             </Border>
@@ -410,7 +442,17 @@
                                     <DataGridTextColumn Header="Name" Binding="{Binding Name}" IsReadOnly="True" Width="*"/>
                                     <DataGridTextColumn Header="Size" Binding="{Binding SizeBytes, Converter={StaticResource BytesConv}}" IsReadOnly="True" Width="100"/>
                                     <DataGridTextColumn Header="Category" Binding="{Binding CategoryDisplay}" IsReadOnly="True" Width="130"/>
-                                    <DataGridTemplateColumn Header="Safety" Width="125">
+                                    <DataGridTemplateColumn Width="180" CanUserSort="False">
+                                        <DataGridTemplateColumn.HeaderTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <TextBlock Text="Safety" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                    <ComboBox ItemsSource="{Binding DataContext.SafetyFilterOptions, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                              SelectedItem="{Binding DataContext.SelectedSafetyFilter, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}"
+                                                              Width="114" Padding="4,1" FontSize="11" ToolTip="Filter by safety level"/>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.HeaderTemplate>
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <Border Background="{Binding Safety, Converter={StaticResource SafetyBgConv}}" CornerRadius="4" Padding="6,2" HorizontalAlignment="Left" VerticalAlignment="Center">
@@ -543,7 +585,17 @@
                                 <DataGridTextColumn Header="Name" Binding="{Binding Name}" IsReadOnly="True" Width="220"/>
                                 <DataGridTextColumn Header="Size" Binding="{Binding SizeBytes, Converter={StaticResource BytesConv}}" IsReadOnly="True" Width="95"/>
                                 <DataGridTextColumn Header="Category" Binding="{Binding CategoryDisplay}" IsReadOnly="True" Width="125"/>
-                                <DataGridTemplateColumn Header="Safety" Width="125">
+                                <DataGridTemplateColumn Width="180" CanUserSort="False">
+                                    <DataGridTemplateColumn.HeaderTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <TextBlock Text="Safety" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                <ComboBox ItemsSource="{Binding DataContext.SafetyFilterOptions, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                          SelectedItem="{Binding DataContext.SelectedSafetyFilter, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}"
+                                                          Width="114" Padding="4,1" FontSize="11" ToolTip="Filter by safety level"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.HeaderTemplate>
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <Border Background="{Binding Safety, Converter={StaticResource SafetyBgConv}}" CornerRadius="4" Padding="6,2" HorizontalAlignment="Left" VerticalAlignment="Center">
@@ -671,31 +723,120 @@
 
                 <!-- 7. SETTINGS & RULES VIEW -->
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding ActivePageKey, Converter={StaticResource EqVisConv}, ConverterParameter=Settings}">
-                    <Border Style="{StaticResource CardStyle}" MaxWidth="720" HorizontalAlignment="Left">
-                        <StackPanel>
-                            <TextBlock Text="Scanner &amp; Classification Settings" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,14"/>
+                    <StackPanel MaxWidth="920" HorizontalAlignment="Left">
+                        <!-- Safety & General Settings Form -->
+                        <Border Style="{StaticResource CardStyle}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,14">
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                        <Button Content="Reset Rules to Defaults" Style="{StaticResource SecondaryButton}" Command="{Binding ResetRulesToDefaultCommand}" Margin="0,0,8,0"/>
+                                        <Button Content="Save Settings &amp; Rules" Style="{StaticResource PrimaryButton}" Command="{Binding SaveSettingsCommand}"/>
+                                    </StackPanel>
+                                    <StackPanel>
+                                        <TextBlock Text="Safety &amp; Scanner Settings" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}"/>
+                                        <TextBlock Text="Configure scan thresholds, deletion safety mode, and classification rules without editing raw JSON." FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
 
-                            <TextBlock Text="Large File Threshold (MB)" FontWeight="Medium" FontSize="12.5"/>
-                            <TextBox Text="{Binding LargeFileThresholdMB, UpdateSourceTrigger=PropertyChanged}" Width="140" HorizontalAlignment="Left" Padding="8,5" Margin="0,4,0,12"/>
+                                <!-- Safe Mode Toggle Card -->
+                                <Border CornerRadius="6" Padding="12" Margin="0,0,0,14" BorderThickness="1">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="#FEF2F2"/>
+                                            <Setter Property="BorderBrush" Value="#FECACA"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SafeModeEnabled}" Value="True">
+                                                    <Setter Property="Background" Value="#F0FDF4"/>
+                                                    <Setter Property="BorderBrush" Value="#BBF7D0"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <DockPanel>
+                                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource PillToggleStyle}" IsChecked="{Binding SafeModeEnabled, Mode=TwoWay}"/>
+                                        <StackPanel Margin="0,0,16,0">
+                                            <TextBlock Text="{Binding SafeModeStatusTitle}" FontWeight="Bold" FontSize="13.5" Foreground="{StaticResource TextPrimary}"/>
+                                            <TextBlock Text="{Binding SafeModeStatusDescription}" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
 
-                            <TextBlock Text="Large Folder Threshold (MB)" FontWeight="Medium" FontSize="12.5"/>
-                            <TextBox Text="{Binding LargeFolderThresholdMB, UpdateSourceTrigger=PropertyChanged}" Width="140" HorizontalAlignment="Left" Padding="8,5" Margin="0,4,0,12"/>
+                                <!-- Numeric Form Fields -->
+                                <Grid Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="16"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="16"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
 
-                            <TextBlock Text="Parallel Scanner Workers (1–8)" FontWeight="Medium" FontSize="12.5"/>
-                            <TextBox Text="{Binding MaxWorkerThreads, UpdateSourceTrigger=PropertyChanged}" Width="140" HorizontalAlignment="Left" Padding="8,5" Margin="0,4,0,12"/>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Large File Threshold (MB)" FontWeight="Medium" FontSize="12.5"/>
+                                        <TextBox Text="{Binding LargeFileThresholdMB, UpdateSourceTrigger=PropertyChanged}" Padding="8,6" Margin="0,4,0,0" BorderBrush="#CBD5E1" BorderThickness="1"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Large Folder Threshold (MB)" FontWeight="Medium" FontSize="12.5"/>
+                                        <TextBox Text="{Binding LargeFolderThresholdMB, UpdateSourceTrigger=PropertyChanged}" Padding="8,6" Margin="0,4,0,0" BorderBrush="#CBD5E1" BorderThickness="1"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="4">
+                                        <TextBlock Text="Parallel Scanner Workers (1–8)" FontWeight="Medium" FontSize="12.5"/>
+                                        <TextBox Text="{Binding MaxWorkerThreads, UpdateSourceTrigger=PropertyChanged}" Padding="8,6" Margin="0,4,0,0" BorderBrush="#CBD5E1" BorderThickness="1"/>
+                                    </StackPanel>
+                                </Grid>
 
-                            <CheckBox Content="Ask confirmation before moving items to Windows Recycle Bin" IsChecked="{Binding ConfirmBeforeRecycleBin}" Margin="0,4,0,16"/>
-
-                            <TextBlock Text="Local Classification Rules File (JSON)" FontWeight="Medium" FontSize="12.5"/>
-                            <TextBox Text="{Binding RulesFilePath, UpdateSourceTrigger=PropertyChanged}" Width="540" HorizontalAlignment="Left" Padding="8,5" Margin="0,4,0,10"/>
-
-                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                <Button Content="Save Settings" Style="{StaticResource PrimaryButton}" Command="{Binding SaveSettingsCommand}" Margin="0,0,8,0"/>
-                                <Button Content="Edit rules.json" Style="{StaticResource SecondaryButton}" Command="{Binding OpenRulesFileCommand}" Margin="0,0,8,0"/>
-                                <Button Content="Reload Rules" Style="{StaticResource SecondaryButton}" Command="{Binding ReloadRulesCommand}"/>
+                                <CheckBox Content="Ask for confirmation before deleting items" IsChecked="{Binding ConfirmBeforeRecycleBin}" FontSize="12.5"/>
                             </StackPanel>
-                        </StackPanel>
-                    </Border>
+                        </Border>
+
+                        <!-- Form-Based Classification Rules Editor -->
+                        <Border Style="{StaticResource CardStyle}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,10">
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding RulesFilePath, StringFormat=Saved to: {0}}" FontSize="11" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="420"/>
+                                    <TextBlock Text="Classification Rules" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}"/>
+                                </DockPanel>
+
+                                <TabControl BorderBrush="#E2E8F0" Background="White">
+                                    <TabItem Header="Protected System">
+                                        <StackPanel Margin="10">
+                                            <ContentPresenter Content="{Binding ProtectedPathsEditor}" ContentTemplate="{StaticResource RuleEditorTemplate}"/>
+                                            <ContentPresenter Content="{Binding ProtectedExtensionsEditor}" ContentTemplate="{StaticResource RuleEditorTemplate}"/>
+                                        </StackPanel>
+                                    </TabItem>
+                                    <TabItem Header="Applications">
+                                        <StackPanel Margin="10">
+                                            <ContentPresenter Content="{Binding ApplicationPathsEditor}" ContentTemplate="{StaticResource RuleEditorTemplate}"/>
+                                        </StackPanel>
+                                    </TabItem>
+                                    <TabItem Header="Temporary">
+                                        <StackPanel Margin="10">
+                                            <ContentPresenter Content="{Binding TempPathsEditor}" ContentTemplate="{StaticResource RuleEditorTemplate}"/>
+                                            <ContentPresenter Content="{Binding TempExtensionsEditor}" ContentTemplate="{StaticResource RuleEditorTemplate}"/>
+                                        </StackPanel>
+                                    </TabItem>
+                                    <TabItem Header="Cache">
+                                        <StackPanel Margin="10">
+                                            <ContentPresenter Content="{Binding CachePathsEditor}" ContentTemplate="{StaticResource RuleEditorTemplate}"/>
+                                            <ContentPresenter Content="{Binding CacheExtensionsEditor}" ContentTemplate="{StaticResource RuleEditorTemplate}"/>
+                                        </StackPanel>
+                                    </TabItem>
+                                    <TabItem Header="Logs &amp; Dumps">
+                                        <StackPanel Margin="10">
+                                            <ContentPresenter Content="{Binding LogPathsEditor}" ContentTemplate="{StaticResource RuleEditorTemplate}"/>
+                                            <ContentPresenter Content="{Binding LogExtensionsEditor}" ContentTemplate="{StaticResource RuleEditorTemplate}"/>
+                                        </StackPanel>
+                                    </TabItem>
+                                    <TabItem Header="User &amp; Downloads">
+                                        <StackPanel Margin="10">
+                                            <ContentPresenter Content="{Binding DownloadPathsEditor}" ContentTemplate="{StaticResource RuleEditorTemplate}"/>
+                                            <ContentPresenter Content="{Binding UserDocExtensionsEditor}" ContentTemplate="{StaticResource RuleEditorTemplate}"/>
+                                        </StackPanel>
+                                    </TabItem>
+                                </TabControl>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
                 </ScrollViewer>
             </Grid>
 

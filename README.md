@@ -108,19 +108,16 @@ powershell -ExecutionPolicy Bypass -File .\build-installer.ps1 -VerifyInstaller
 
 ---
 
-## Customizing Classification Rules (`rules.json`)
+## Customizing Settings & Classification Rules
 
-Classification rules live in `src\StorageCleaner.Core\Config\rules.json` (copied to `Config\rules.json` next to `StorageCleaner.exe` on build).
+All thresholds, safety settings, and classification rules are editable directly in the **Settings & Rules** UI (backed locally by `rules.json` and `settings.json`):
 
-You can edit rules without recompiling:
 1. Open **Settings & Rules** in the app sidebar.
-2. Click **Edit rules.json** to open the JSON configuration in Notepad.
-3. Adjust thresholds (`largeFileThresholdMB`, `largeFolderThresholdMB`, `maxWorkerThreads`) or path/extension lists (`protectedPaths`, `temporaryPathFragments`, `cachePathFragments`, `logPathFragments`, etc.).
-4. Save the file and click **Reload Rules** (or **Save Settings**).
+2. Adjust thresholds (**Large File Threshold**, **Large Folder Threshold**, **Parallel Scanner Workers**) and confirmation preferences.
+3. Use the **Safe Mode** toggle in the sidebar or Settings page to switch between Recycle Bin / protected mode (ON, default) and permanent / unrestricted mode (OFF, displays a warning alert before disabling).
+4. Edit any rule category (`Protected System`, `Applications`, `Temporary`, `Cache`, `Logs & Dumps`, `User & Downloads`) using the form fields (`+ Add`, `Browse...`, `Remove Selected`), then click **Save Settings & Rules** (or **Reset Rules to Defaults**).
 
-Local app settings and cleanup history are stored offline in:
-- `%LOCALAPPDATA%\StorageCleaner\settings.json`
-- `%LOCALAPPDATA%\StorageCleaner\cleanup-history.json`
+Local app settings, user rules overrides, scan history, and cleanup history are stored offline under `%LOCALAPPDATA%\StorageCleaner\`.
 
 ---
 

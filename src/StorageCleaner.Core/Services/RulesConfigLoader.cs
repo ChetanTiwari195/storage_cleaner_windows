@@ -33,10 +33,110 @@ namespace StorageCleaner.Core.Services
 
         public static string GetDefaultRulesFilePath()
         {
+            string userRules = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "StorageCleaner",
+                "rules.json");
+            if (File.Exists(userRules)) return userRules;
+
             string baseDir = AppDomain.CurrentDomain.BaseDirectory;
             string configPath = Path.Combine(baseDir, "Config", "rules.json");
             if (File.Exists(configPath)) return configPath;
             return Path.Combine(baseDir, "rules.json");
+        }
+
+        public static string GetUserRulesFilePath()
+        {
+            return Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "StorageCleaner",
+                "rules.json");
+        }
+
+        public static string Save(ClassificationRulesConfig config, string preferredPath)
+        {
+            if (config == null) throw new ArgumentNullException("config");
+            EnsureNonNullLists(config);
+
+            JavaScriptSerializer serializer = new JavaScriptSerializer();
+            string rawJson = serializer.Serialize(config);
+            string pretty = FormatJsonPretty(rawJson);
+
+            string target = string.IsNullOrWhiteSpace(preferredPath)
+                ? GetUserRulesFilePath()
+                : preferredPath;
+
+            try
+            {
+                string dir = Path.GetDirectoryName(target);
+                if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
+                {
+                    Directory.CreateDirectory(dir);
+                }
+                File.WriteAllText(target, pretty, System.Text.Encoding.UTF8);
+                return target;
+            }
+            catch
+            {
+                string fallback = GetUserRulesFilePath();
+                string dir = Path.GetDirectoryName(fallback);
+                if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
+                {
+                    Directory.CreateDirectory(dir);
+                }
+                File.WriteAllText(fallback, pretty, System.Text.Encoding.UTF8);
+                return fallback;
+            }
+        }
+
+        private static string FormatJsonPretty(string json)
+        {
+            if (string.IsNullOrEmpty(json)) return json;
+            System.Text.StringBuilder sb = new System.Text.StringBuilder();
+            bool inQuotes = false;
+            int indent = 0;
+            for (int i = 0; i < json.Length; i++)
+            {
+                char ch = json[i];
+                if (ch == '"' && (i == 0 || json[i - 1] != '\\'))
+                {
+                    inQuotes = !inQuotes;
+                    sb.Append(ch);
+                }
+                else if (inQuotes)
+                {
+                    sb.Append(ch);
+                }
+                else if (ch == '{' || ch == '[')
+                {
+                    sb.Append(ch);
+                    sb.AppendLine();
+                    indent++;
+                    sb.Append(' ', indent * 2);
+                }
+                else if (ch == '}' || ch == ']')
+                {
+                    sb.AppendLine();
+                    indent = Math.Max(0, indent - 1);
+                    sb.Append(' ', indent * 2);
+                    sb.Append(ch);
+                }
+                else if (ch == ',')
+                {
+                    sb.Append(ch);
+                    sb.AppendLine();
+                    sb.Append(' ', indent * 2);
+                }
+                else if (ch == ':')
+                {
+                    sb.Append(": ");
+                }
+                else if (!char.IsWhiteSpace(ch))
+                {
+                    sb.Append(ch);
+                }
+            }
+            return sb.ToString();
         }
 
         public static ClassificationRulesConfig CreateDefault()

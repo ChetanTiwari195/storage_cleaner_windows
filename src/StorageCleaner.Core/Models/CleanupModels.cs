@@ -63,6 +63,7 @@ namespace StorageCleaner.Core.Models
             LargeFolderThresholdMB = 500;
             MaxWorkerThreads = 4;
             ConfirmBeforeRecycleBin = true;
+            SafeModeEnabled = true;
             RulesFilePath = string.Empty;
         }
 
@@ -70,6 +71,7 @@ namespace StorageCleaner.Core.Models
         public int LargeFolderThresholdMB { get; set; }
         public int MaxWorkerThreads { get; set; }
         public bool ConfirmBeforeRecycleBin { get; set; }
+        public bool SafeModeEnabled { get; set; }
         public string RulesFilePath { get; set; }
     }
 }

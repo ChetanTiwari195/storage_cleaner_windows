@@ -21,10 +21,11 @@ namespace StorageCleaner.Core.Models
         public string RuleReason { get; set; }
         public bool IsFolder { get; set; }
         public int FileCount { get; set; }
+        public bool AllowProtectedSelection { get; set; }
 
         public bool CanSelect
         {
-            get { return Safety != SafetyLevel.Protected; }
+            get { return AllowProtectedSelection || Safety != SafetyLevel.Protected; }
         }
 
         public bool IsSelected

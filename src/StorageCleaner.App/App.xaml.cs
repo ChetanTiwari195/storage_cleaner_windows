@@ -32,6 +32,8 @@ namespace StorageCleaner.App
                 }
                 vm.NavigateTo("Dashboard");
                 vm.NavigateTo("Explorer");
+                vm.SelectedSafetyFilter = "Safe Candidate";
+                vm.SelectedSafetyFilter = "All";
                 vm.NavigateTo("Treemap");
                 vm.NavigateTo("Duplicates");
                 vm.NavigateTo("Temporary");

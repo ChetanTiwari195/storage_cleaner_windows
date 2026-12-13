@@ -33,10 +33,11 @@ namespace StorageCleaner.Core.Models
         public DateTime DirectoryModifiedUtc { get; set; }
         public SafetyLevel Safety { get; set; }
         public FileCategory PrimaryCategory { get; set; }
+        public bool AllowProtectedSelection { get; set; }
 
         public bool CanSelect
         {
-            get { return Safety != SafetyLevel.Protected; }
+            get { return AllowProtectedSelection || Safety != SafetyLevel.Protected; }
         }
 
         public bool IsSelected

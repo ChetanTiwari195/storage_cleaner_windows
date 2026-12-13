@@ -110,6 +110,7 @@ namespace StorageCleaner.App.ViewModels
                 ? _settings.RulesFilePath
                 : RulesConfigLoader.GetDefaultRulesFilePath();
 
+            InitializeRuleEditors();
             ReloadRulesInternal();
 
             Drives = new ObservableCollection<DriveSummary>();
@@ -180,8 +181,21 @@ namespace StorageCleaner.App.ViewModels
         public RelayCommand CleanSelectedCommand { get; private set; }
         public RelayCommand OpenInExplorerCommand { get; private set; }
         public RelayCommand SaveSettingsCommand { get; private set; }
+        public RelayCommand ResetRulesToDefaultCommand { get; private set; }
         public RelayCommand OpenRulesFileCommand { get; private set; }
         public RelayCommand ReloadRulesCommand { get; private set; }
+
+        public RuleGroupEditorViewModel ProtectedPathsEditor { get; private set; }
+        public RuleGroupEditorViewModel ProtectedExtensionsEditor { get; private set; }
+        public RuleGroupEditorViewModel ApplicationPathsEditor { get; private set; }
+        public RuleGroupEditorViewModel TempPathsEditor { get; private set; }
+        public RuleGroupEditorViewModel TempExtensionsEditor { get; private set; }
+        public RuleGroupEditorViewModel CachePathsEditor { get; private set; }
+        public RuleGroupEditorViewModel CacheExtensionsEditor { get; private set; }
+        public RuleGroupEditorViewModel LogPathsEditor { get; private set; }
+        public RuleGroupEditorViewModel LogExtensionsEditor { get; private set; }
+        public RuleGroupEditorViewModel DownloadPathsEditor { get; private set; }
+        public RuleGroupEditorViewModel UserDocExtensionsEditor { get; private set; }
 
         public string ActivePageKey
         {
@@ -440,6 +454,7 @@ namespace StorageCleaner.App.ViewModels
                     _selectedSafetyFilter = value;
                     OnPropertyChanged("SelectedSafetyFilter");
                     RefreshActiveListView();
+                    PopulateExplorerChildren(_selectedTreeNode);
                 }
             }
         }
@@ -556,6 +571,65 @@ namespace StorageCleaner.App.ViewModels
         {
             get { return _settings.ConfirmBeforeRecycleBin; }
             set { _settings.ConfirmBeforeRecycleBin = value; OnPropertyChanged("ConfirmBeforeRecycleBin"); }
+        }
+
+        public bool SafeModeEnabled
+        {
+            get { return _settings.SafeModeEnabled; }
+            set
+            {
+                if (_settings.SafeModeEnabled == value) return;
+
+                if (!value)
+                {
+                    MessageBoxResult confirm = System.Windows.MessageBox.Show(
+                        "WARNING: Turning OFF Safe Mode disables core deletion safeguards:\n\n" +
+                        "• Protected system and application files/folders can be selected and deleted.\n" +
+                        "• Deletions will PERMANENTLY delete files instead of sending them to the Windows Recycle Bin (cannot be undone).\n\n" +
+                        "Are you sure you want to turn Safe Mode OFF?",
+                        "Disable Safe Mode?",
+                        MessageBoxButton.YesNo,
+                        MessageBoxImage.Warning);
+
+                    if (confirm != MessageBoxResult.Yes)
+                    {
+                        OnPropertyChanged("SafeModeEnabled");
+                        return;
+                    }
+                }
+
+                _settings.SafeModeEnabled = value;
+                _historyStore.SaveSettings(_settings);
+                ApplySafeModeToCurrentScan();
+                OnPropertyChanged("SafeModeEnabled");
+                OnPropertyChanged("CleanActionButtonText");
+                OnPropertyChanged("SafeModeStatusTitle");
+                OnPropertyChanged("SafeModeStatusDescription");
+
+                StatusMessage = value
+                    ? "Safe Mode enabled: deletions use Windows Recycle Bin and protected paths are locked."
+                    : "WARNING: Safe Mode is OFF — deletions are permanent and protected paths are unlocked.";
+            }
+        }
+
+        public string CleanActionButtonText
+        {
+            get { return SafeModeEnabled ? "Move to Recycle Bin" : "Delete Permanently"; }
+        }
+
+        public string SafeModeStatusTitle
+        {
+            get { return SafeModeEnabled ? "Safe Mode Active" : "Safe Mode OFF (Unsafe)"; }
+        }
+
+        public string SafeModeStatusDescription
+        {
+            get
+            {
+                return SafeModeEnabled
+                    ? "Deletions use Windows Recycle Bin only. Protected system paths are locked."
+                    : "Permanent deletion enabled. Protected system/app paths can be selected!";
+            }
         }
 
         public string RulesFilePath
@@ -678,6 +752,7 @@ namespace StorageCleaner.App.ViewModels
             });
 
             SaveSettingsCommand = new RelayCommand(delegate(object p) { SaveSettings(); });
+            ResetRulesToDefaultCommand = new RelayCommand(delegate(object p) { ResetRulesToDefault(); });
             OpenRulesFileCommand = new RelayCommand(delegate(object p) { OpenRulesFile(); });
             ReloadRulesCommand = new RelayCommand(delegate(object p)
             {
@@ -686,12 +761,100 @@ namespace StorageCleaner.App.ViewModels
             });
         }
 
+        private void InitializeRuleEditors()
+        {
+            ProtectedPathsEditor = new RuleGroupEditorViewModel(
+                "Protected System Paths",
+                "Folders that are always protected in Safe Mode (e.g. C:\\Windows).",
+                @"e.g. C:\Windows",
+                true,
+                false);
+            ProtectedExtensionsEditor = new RuleGroupEditorViewModel(
+                "Protected System Extensions",
+                "Executable/driver/library extensions treated as protected system files.",
+                "e.g. .sys",
+                false,
+                true);
+            ApplicationPathsEditor = new RuleGroupEditorViewModel(
+                "Application Path Fragments",
+                "Path fragments identifying installed applications.",
+                @"e.g. \Program Files\",
+                false,
+                false);
+            TempPathsEditor = new RuleGroupEditorViewModel(
+                "Temporary Path Fragments",
+                "Known temp folder fragments whose files are safe cleanup candidates.",
+                @"e.g. \AppData\Local\Temp",
+                false,
+                false);
+            TempExtensionsEditor = new RuleGroupEditorViewModel(
+                "Temporary Extensions",
+                "Temporary file extensions (safe inside temp folders, review required elsewhere).",
+                "e.g. .tmp",
+                false,
+                true);
+            CachePathsEditor = new RuleGroupEditorViewModel(
+                "Cache Path Fragments",
+                "Known browser and application cache directory fragments.",
+                @"e.g. \GPUCache\",
+                false,
+                false);
+            CacheExtensionsEditor = new RuleGroupEditorViewModel(
+                "Cache Extensions",
+                "Cache file extensions.",
+                "e.g. .cache",
+                false,
+                true);
+            LogPathsEditor = new RuleGroupEditorViewModel(
+                "Log & Crash Dump Paths",
+                "Known diagnostic log and crash dump folder fragments.",
+                @"e.g. \CrashDumps\",
+                false,
+                false);
+            LogExtensionsEditor = new RuleGroupEditorViewModel(
+                "Log & Crash Dump Extensions",
+                "Diagnostic log and dump file extensions.",
+                "e.g. .log",
+                false,
+                true);
+            DownloadPathsEditor = new RuleGroupEditorViewModel(
+                "Download Path Fragments",
+                "User downloads folder fragments (always marked Review Required).",
+                @"e.g. \Downloads\",
+                false,
+                false);
+            UserDocExtensionsEditor = new RuleGroupEditorViewModel(
+                "User Document & Media Extensions",
+                "Recognized personal files (always marked Review Required).",
+                "e.g. .pdf",
+                false,
+                true);
+        }
+
+        private void PopulateRuleEditorsFromConfig(ClassificationRulesConfig cfg)
+        {
+            if (cfg == null) return;
+            ProtectedPathsEditor.LoadFrom(cfg.ProtectedPaths);
+            ProtectedExtensionsEditor.LoadFrom(cfg.ProtectedExtensions);
+            ApplicationPathsEditor.LoadFrom(cfg.ApplicationPathFragments);
+            TempPathsEditor.LoadFrom(cfg.TemporaryPathFragments);
+            TempExtensionsEditor.LoadFrom(cfg.TemporaryExtensions);
+            CachePathsEditor.LoadFrom(cfg.CachePathFragments);
+            CacheExtensionsEditor.LoadFrom(cfg.CacheExtensions);
+            LogPathsEditor.LoadFrom(cfg.LogPathFragments);
+            LogExtensionsEditor.LoadFrom(cfg.LogExtensions);
+            DownloadPathsEditor.LoadFrom(cfg.DownloadPathFragments);
+            UserDocExtensionsEditor.LoadFrom(cfg.UserDocumentExtensions);
+        }
+
         private void ReloadRulesInternal()
         {
             _rules = RulesConfigLoader.LoadOrDefault(_rulesFilePath);
             _rules.LargeFileThresholdMB = _settings.LargeFileThresholdMB;
             _rules.LargeFolderThresholdMB = _settings.LargeFolderThresholdMB;
             _rules.MaxWorkerThreads = _settings.MaxWorkerThreads;
+
+            PopulateRuleEditorsFromConfig(_rules);
 
             _classifier = new ClassificationEngine(_rules);
             _scanner = new StorageScanner(_classifier);
@@ -762,7 +925,12 @@ namespace StorageCleaner.App.ViewModels
 
         private async void StartScanAsync()
         {
-            if (IsScanning || IsCleaning || string.IsNullOrWhiteSpace(TargetScanPath)) return;
+            await RunScanCoreAsync(TargetScanPath, true, null);
+        }
+
+        private async Task RunScanCoreAsync(string rootPath, bool navigateFromDrives, string statusPrefix)
+        {
+            if (IsScanning || IsCleaning || string.IsNullOrWhiteSpace(rootPath)) return;
 
             ReloadRulesInternal();
             IsScanning = true;
@@ -770,8 +938,10 @@ namespace StorageCleaner.App.ViewModels
             ProgressFolders = 0;
             ProgressBytes = 0;
             ProgressErrors = 0;
-            ProgressPath = TargetScanPath;
-            StatusMessage = "Scanning " + TargetScanPath + "...";
+            ProgressPath = rootPath;
+            StatusMessage = string.IsNullOrEmpty(statusPrefix)
+                ? ("Scanning " + rootPath + "...")
+                : (statusPrefix + " Running fresh rescan of " + rootPath + "...");
 
             _scanCts = new CancellationTokenSource();
             IProgress<ScanProgress> progress = new Progress<ScanProgress>(delegate(ScanProgress p)
@@ -785,10 +955,10 @@ namespace StorageCleaner.App.ViewModels
 
             try
             {
-                ScanResult result = await _scanner.ScanAsync(TargetScanPath, progress, _scanCts.Token);
+                ScanResult result = await _scanner.ScanAsync(rootPath, progress, _scanCts.Token);
                 ApplyScanResult(result);
                 RecordScanHistory(result);
-                StatusMessage = result.WasCancelled
+                string scanSummary = result.WasCancelled
                     ? string.Format("Scan cancelled after {0:N0} files ({1}).", result.TotalFilesCount, PathHelper.FormatBytes(result.TotalScannedBytes))
                     : string.Format("Scan complete in {0:0.0}s: {1:N0} files, {2:N0} folders ({3}).",
                         result.Duration.TotalSeconds,
@@ -796,7 +966,11 @@ namespace StorageCleaner.App.ViewModels
                         result.TotalFoldersCount,
                         PathHelper.FormatBytes(result.TotalScannedBytes));
 
-                if (ActivePageKey == "Drives")
+                StatusMessage = string.IsNullOrEmpty(statusPrefix)
+                    ? scanSummary
+                    : (statusPrefix + " " + scanSummary);
+
+                if (navigateFromDrives && ActivePageKey == "Drives")
                 {
                     NavigateTo("Dashboard");
                 }
@@ -824,6 +998,15 @@ namespace StorageCleaner.App.ViewModels
         private void ApplyScanResult(ScanResult result)
         {
             _currentScan = result;
+            ApplySafeModeFlagsToTree(result.RootFolder, !SafeModeEnabled);
+            for (int i = 0; i < result.AllFiles.Count; i++)
+            {
+                result.AllFiles[i].AllowProtectedSelection = !SafeModeEnabled;
+            }
+            for (int i = 0; i < result.EmptyFolders.Count; i++)
+            {
+                result.EmptyFolders[i].AllowProtectedSelection = !SafeModeEnabled;
+            }
 
             CategoryStats.Clear();
             for (int i = 0; i < result.CategoryStats.Count; i++)
@@ -905,12 +1088,28 @@ namespace StorageCleaner.App.ViewModels
 
             for (int i = 0; i < treeNode.Node.SubFolders.Count; i++)
             {
-                ExplorerChildrenRows.Add(new SelectableRowItem(treeNode.Node.SubFolders[i], RecalculateSelectionMetrics));
+                FolderNode sub = treeNode.Node.SubFolders[i];
+                if (MatchesSafetyFilter(sub.Safety))
+                {
+                    ExplorerChildrenRows.Add(new SelectableRowItem(sub, RecalculateSelectionMetrics));
+                }
             }
             for (int i = 0; i < treeNode.Node.Files.Count; i++)
             {
-                ExplorerChildrenRows.Add(new SelectableRowItem(treeNode.Node.Files[i], RecalculateSelectionMetrics));
+                ScannedFileItem file = treeNode.Node.Files[i];
+                if (MatchesSafetyFilter(file.Safety))
+                {
+                    ExplorerChildrenRows.Add(new SelectableRowItem(file, RecalculateSelectionMetrics));
+                }
             }
+        }
+
+        private bool MatchesSafetyFilter(SafetyLevel safety)
+        {
+            if (_selectedSafetyFilter == "Safe Candidate" && safety != SafetyLevel.SafeCandidate) return false;
+            if (_selectedSafetyFilter == "Review Required" && safety != SafetyLevel.ReviewRequired) return false;
+            if (_selectedSafetyFilter == "Protected" && safety != SafetyLevel.Protected) return false;
+            return true;
         }
 
         private void RefreshActiveListView()
@@ -990,9 +1189,7 @@ namespace StorageCleaner.App.ViewModels
 
         private bool MatchesFilter(string name, string fullPath, SafetyLevel safety)
         {
-            if (_selectedSafetyFilter == "Safe Candidate" && safety != SafetyLevel.SafeCandidate) return false;
-            if (_selectedSafetyFilter == "Review Required" && safety != SafetyLevel.ReviewRequired) return false;
-            if (_selectedSafetyFilter == "Protected" && safety != SafetyLevel.Protected) return false;
+            if (!MatchesSafetyFilter(safety)) return false;
 
             if (!string.IsNullOrWhiteSpace(_searchQuery))
             {
@@ -1151,18 +1348,23 @@ namespace StorageCleaner.App.ViewModels
                 totalSelectedBytes += candidates[i].ExpectedSizeBytes;
             }
 
-            if (ConfirmBeforeRecycleBin)
+            if (ConfirmBeforeRecycleBin || !SafeModeEnabled)
             {
-                string prompt = string.Format(
-                    "Move {0:N0} selected item(s) ({1}) to the Windows Recycle Bin?\n\nProtected system and application items remain blocked automatically.",
-                    candidates.Count,
-                    PathHelper.FormatBytes(totalSelectedBytes));
+                string prompt = SafeModeEnabled
+                    ? string.Format(
+                        "Move {0:N0} selected item(s) ({1}) to the Windows Recycle Bin?\n\nProtected system and application items remain blocked automatically.",
+                        candidates.Count,
+                        PathHelper.FormatBytes(totalSelectedBytes))
+                    : string.Format(
+                        "WARNING: Safe Mode is OFF!\n\nPERMANENTLY DELETE {0:N0} selected item(s) ({1})?\nThis bypasses the Windows Recycle Bin and CANNOT be undone.",
+                        candidates.Count,
+                        PathHelper.FormatBytes(totalSelectedBytes));
 
                 MessageBoxResult answer = System.Windows.MessageBox.Show(
                     prompt,
-                    "Confirm Safe Cleanup",
+                    SafeModeEnabled ? "Confirm Safe Cleanup" : "Confirm Permanent Deletion",
                     MessageBoxButton.YesNo,
-                    MessageBoxImage.Question);
+                    SafeModeEnabled ? MessageBoxImage.Question : MessageBoxImage.Warning);
 
                 if (answer != MessageBoxResult.Yes)
                 {
@@ -1176,7 +1378,9 @@ namespace StorageCleaner.App.ViewModels
             CleanupProgressValue = 0.0;
             CleanupReclaimedSoFar = 0L;
             CleanupCurrentPath = candidates[0].FullPath;
-            StatusMessage = "Moving selected items to Recycle Bin...";
+            StatusMessage = SafeModeEnabled
+                ? "Moving selected items to Recycle Bin..."
+                : "Permanently deleting selected items...";
 
             IProgress<CleanupProgress> cleanupProgress = new Progress<CleanupProgress>(delegate(CleanupProgress p)
             {
@@ -1187,11 +1391,16 @@ namespace StorageCleaner.App.ViewModels
                 CleanupCurrentPath = p.CurrentPath;
             });
 
+            string scanRootToRescan = _currentScan != null ? _currentScan.RootPath : TargetScanPath;
+            string cleanupStatusSummary = null;
+            bool shouldRescan = false;
+
             try
             {
+                bool safeMode = SafeModeEnabled;
                 CleanupSummary summary = await Task.Run(delegate
                 {
-                    return _cleanupEngine.MoveToRecycleBin(candidates, cleanupProgress);
+                    return _cleanupEngine.DeleteItems(candidates, cleanupProgress, safeMode);
                 });
 
                 LastCleanupSummary = summary;
@@ -1205,7 +1414,7 @@ namespace StorageCleaner.App.ViewModels
                 {
                     Id = Guid.NewGuid().ToString("N"),
                     ExecutedUtc = summary.ExecutedUtc,
-                    ScanRoot = _currentScan != null ? _currentScan.RootPath : TargetScanPath,
+                    ScanRoot = scanRootToRescan,
                     DeletedCount = summary.SucceededCount,
                     FailedCount = summary.FailedCount,
                     ReclaimedBytes = summary.ReclaimedBytes
@@ -1221,16 +1430,18 @@ namespace StorageCleaner.App.ViewModels
                 RefreshHistory();
                 RefreshDrives();
 
-                StatusMessage = string.Format(
+                cleanupStatusSummary = string.Format(
                     "Cleanup finished: {0:N0} moved to Recycle Bin ({1} reclaimed), {2:N0} failed/blocked.",
                     summary.SucceededCount,
                     PathHelper.FormatBytes(summary.ReclaimedBytes),
                     summary.FailedCount);
+                StatusMessage = cleanupStatusSummary;
 
-                // Clear selections and navigate to Cleanup Summary, then offer fresh state.
                 RemoveSucceededItemsFromScan(summary);
                 ClearAllSelections();
                 NavigateTo("CleanupSummary");
+
+                shouldRescan = summary.SucceededCount > 0 && !string.IsNullOrWhiteSpace(scanRootToRescan);
             }
             catch (Exception ex)
             {
@@ -1240,6 +1451,11 @@ namespace StorageCleaner.App.ViewModels
             finally
             {
                 IsCleaning = false;
+            }
+
+            if (shouldRescan)
+            {
+                await RunScanCoreAsync(scanRootToRescan, false, cleanupStatusSummary);
             }
         }
 
@@ -1318,10 +1534,109 @@ namespace StorageCleaner.App.ViewModels
 
         private void SaveSettings()
         {
-            _settings.RulesFilePath = _rulesFilePath;
+            ClassificationRulesConfig updatedRules = new ClassificationRulesConfig
+            {
+                Version = _rules != null ? _rules.Version : "1.0",
+                LargeFileThresholdMB = _settings.LargeFileThresholdMB,
+                LargeFolderThresholdMB = _settings.LargeFolderThresholdMB,
+                MaxWorkerThreads = _settings.MaxWorkerThreads,
+                ProtectedPaths = ProtectedPathsEditor.ToList(),
+                ProtectedExtensions = ProtectedExtensionsEditor.ToList(),
+                ApplicationPathFragments = ApplicationPathsEditor.ToList(),
+                TemporaryPathFragments = TempPathsEditor.ToList(),
+                TemporaryExtensions = TempExtensionsEditor.ToList(),
+                CachePathFragments = CachePathsEditor.ToList(),
+                CacheExtensions = CacheExtensionsEditor.ToList(),
+                LogPathFragments = LogPathsEditor.ToList(),
+                LogExtensions = LogExtensionsEditor.ToList(),
+                DownloadPathFragments = DownloadPathsEditor.ToList(),
+                UserDocumentExtensions = UserDocExtensionsEditor.ToList()
+            };
+
+            string savedPath = RulesConfigLoader.Save(updatedRules, _rulesFilePath);
+            RulesFilePath = savedPath;
+            _settings.RulesFilePath = savedPath;
             _historyStore.SaveSettings(_settings);
             ReloadRulesInternal();
-            StatusMessage = "Settings saved locally.";
+            StatusMessage = "Settings & classification rules saved.";
+        }
+
+        private void ResetRulesToDefault()
+        {
+            MessageBoxResult confirm = System.Windows.MessageBox.Show(
+                "Reset all classification rules to their built-in defaults?",
+                "Reset Rules",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question);
+            if (confirm != MessageBoxResult.Yes) return;
+
+            ClassificationRulesConfig defaults = RulesConfigLoader.CreateDefault();
+            PopulateRuleEditorsFromConfig(defaults);
+            StatusMessage = "Rule editors reset to defaults. Click 'Save Settings & Rules' to apply.";
+        }
+
+        private void ApplySafeModeToCurrentScan()
+        {
+            bool allowProtected = !SafeModeEnabled;
+            if (_currentScan != null)
+            {
+                ApplySafeModeFlagsToTree(_currentScan.RootFolder, allowProtected);
+                for (int i = 0; i < _currentScan.AllFiles.Count; i++)
+                {
+                    ScannedFileItem f = _currentScan.AllFiles[i];
+                    f.AllowProtectedSelection = allowProtected;
+                    if (!allowProtected && f.Safety == SafetyLevel.Protected)
+                    {
+                        f.IsSelected = false;
+                    }
+                }
+                for (int i = 0; i < _currentScan.EmptyFolders.Count; i++)
+                {
+                    ScannedFileItem ef = _currentScan.EmptyFolders[i];
+                    ef.AllowProtectedSelection = allowProtected;
+                    if (!allowProtected && ef.Safety == SafetyLevel.Protected)
+                    {
+                        ef.IsSelected = false;
+                    }
+                }
+            }
+
+            for (int i = 0; i < CurrentListRows.Count; i++)
+            {
+                CurrentListRows[i].RefreshCanSelect();
+            }
+            for (int i = 0; i < ExplorerChildrenRows.Count; i++)
+            {
+                ExplorerChildrenRows[i].RefreshCanSelect();
+            }
+            RefreshTreeCanSelect(ExplorerTreeRoots);
+            RecalculateSelectionMetrics();
+        }
+
+        private static void ApplySafeModeFlagsToTree(FolderNode node, bool allowProtected)
+        {
+            if (node == null) return;
+            node.AllowProtectedSelection = allowProtected;
+            if (!allowProtected && node.Safety == SafetyLevel.Protected)
+            {
+                node.IsSelected = false;
+            }
+            for (int i = 0; i < node.SubFolders.Count; i++)
+            {
+                ApplySafeModeFlagsToTree(node.SubFolders[i], allowProtected);
+            }
+        }
+
+        private static void RefreshTreeCanSelect(ObservableCollection<FolderTreeNodeViewModel> nodes)
+        {
+            if (nodes == null) return;
+            for (int i = 0; i < nodes.Count; i++)
+            {
+                FolderTreeNodeViewModel n = nodes[i];
+                if (n == null) continue;
+                n.RefreshCanSelect();
+                RefreshTreeCanSelect(n.Children);
+            }
         }
 
         private void OpenRulesFile()

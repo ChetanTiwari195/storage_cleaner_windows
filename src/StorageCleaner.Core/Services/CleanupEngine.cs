@@ -33,7 +33,13 @@ namespace StorageCleaner.Core.Services
         void MoveDirectoryToRecycleBin(string fullPath);
     }
 
-    public sealed class WindowsRecycleBinDeleter : IRecycleBinDeleter
+    public interface IPermanentDeleter
+    {
+        void DeleteFilePermanently(string fullPath);
+        void DeleteDirectoryPermanently(string fullPath);
+    }
+
+    public sealed class WindowsRecycleBinDeleter : IRecycleBinDeleter, IPermanentDeleter
     {
         public void MoveFileToRecycleBin(string fullPath)
         {
@@ -52,12 +58,31 @@ namespace StorageCleaner.Core.Services
                 RecycleOption.SendToRecycleBin,
                 UICancelOption.ThrowException);
         }
+
+        public void DeleteFilePermanently(string fullPath)
+        {
+            FileSystem.DeleteFile(
+                fullPath,
+                UIOption.OnlyErrorDialogs,
+                RecycleOption.DeletePermanently,
+                UICancelOption.ThrowException);
+        }
+
+        public void DeleteDirectoryPermanently(string fullPath)
+        {
+            FileSystem.DeleteDirectory(
+                fullPath,
+                UIOption.OnlyErrorDialogs,
+                RecycleOption.DeletePermanently,
+                UICancelOption.ThrowException);
+        }
     }
 
     public sealed class CleanupEngine
     {
         private readonly ClassificationEngine _classifier;
         private readonly IRecycleBinDeleter _deleter;
+        private readonly IPermanentDeleter _permanentDeleter;
 
         public CleanupEngine(ClassificationEngine classifier)
             : this(classifier, new WindowsRecycleBinDeleter())
@@ -68,14 +93,20 @@ namespace StorageCleaner.Core.Services
         {
             _classifier = classifier ?? new ClassificationEngine(RulesConfigLoader.CreateDefault());
             _deleter = deleter ?? new WindowsRecycleBinDeleter();
+            _permanentDeleter = _deleter as IPermanentDeleter;
         }
 
         public CleanupSummary MoveToRecycleBin(IList<CleanupCandidateSnapshot> candidates)
         {
-            return MoveToRecycleBin(candidates, null);
+            return DeleteItems(candidates, null, true);
         }
 
         public CleanupSummary MoveToRecycleBin(IList<CleanupCandidateSnapshot> candidates, IProgress<CleanupProgress> progress)
+        {
+            return DeleteItems(candidates, progress, true);
+        }
+
+        public CleanupSummary DeleteItems(IList<CleanupCandidateSnapshot> candidates, IProgress<CleanupProgress> progress, bool safeModeEnabled)
         {
             CleanupSummary summary = new CleanupSummary
             {
@@ -131,7 +162,7 @@ namespace StorageCleaner.Core.Services
 
                 ReportProgress(progress, i, totalCount, summary, item.FullPath);
 
-                CleanupItemResult itemResult = ProcessSingleItem(item);
+                CleanupItemResult itemResult = ProcessSingleItem(item, safeModeEnabled);
                 summary.Results.Add(itemResult);
 
                 if (itemResult.Succeeded)
@@ -174,7 +205,7 @@ namespace StorageCleaner.Core.Services
             });
         }
 
-        private CleanupItemResult ProcessSingleItem(CleanupCandidateSnapshot item)
+        private CleanupItemResult ProcessSingleItem(CleanupCandidateSnapshot item, bool safeModeEnabled)
         {
             CleanupItemResult res = new CleanupItemResult
             {
@@ -185,41 +216,52 @@ namespace StorageCleaner.Core.Services
                 Succeeded = false
             };
 
-            // 1. Safety guard: never delete protected items or protected/application directories.
-            if (item.Safety == SafetyLevel.Protected)
+            // Never allow deleting an entire drive root (e.g. C:\) even with Safe Mode off.
+            string normalized = PathHelper.NormalizePath(item.FullPath);
+            if (normalized.Length <= 3)
             {
-                res.StatusMessage = "Blocked: item is marked Protected.";
+                res.StatusMessage = "Blocked: cannot delete a drive root.";
                 return res;
             }
 
-            if (_classifier.IsProtectedFolder(item.FullPath))
+            // 1. Safety guard (enforced when Safe Mode is ON).
+            if (safeModeEnabled)
             {
-                res.StatusMessage = "Blocked: path is inside a protected system or application folder.";
-                return res;
-            }
-
-            // Re-run file classification check to prevent stale tampering or bypass.
-            if (!item.IsFolder)
-            {
-                ScannedFileItem recheck = new ScannedFileItem
+                if (item.Safety == SafetyLevel.Protected)
                 {
-                    FullPath = item.FullPath,
-                    Name = Path.GetFileName(item.FullPath),
-                    Extension = Path.GetExtension(item.FullPath) ?? string.Empty
-                };
-                _classifier.ClassifyFile(recheck);
-                if (recheck.Safety == SafetyLevel.Protected)
-                {
-                    res.StatusMessage = "Blocked: rule check identified file as Protected.";
+                    res.StatusMessage = "Blocked: item is marked Protected.";
                     return res;
                 }
-            }
-            else
-            {
-                if (ContainsProtectedDescendant(item.FullPath))
+
+                if (_classifier.IsProtectedFolder(item.FullPath))
                 {
-                    res.StatusMessage = "Blocked: folder contains protected system or application files.";
+                    res.StatusMessage = "Blocked: path is inside a protected system or application folder.";
                     return res;
+                }
+
+                // Re-run file classification check to prevent stale tampering or bypass.
+                if (!item.IsFolder)
+                {
+                    ScannedFileItem recheck = new ScannedFileItem
+                    {
+                        FullPath = item.FullPath,
+                        Name = Path.GetFileName(item.FullPath),
+                        Extension = Path.GetExtension(item.FullPath) ?? string.Empty
+                    };
+                    _classifier.ClassifyFile(recheck);
+                    if (recheck.Safety == SafetyLevel.Protected)
+                    {
+                        res.StatusMessage = "Blocked: rule check identified file as Protected.";
+                        return res;
+                    }
+                }
+                else
+                {
+                    if (ContainsProtectedDescendant(item.FullPath))
+                    {
+                        res.StatusMessage = "Blocked: folder contains protected system or application files.";
+                        return res;
+                    }
                 }
             }
 
@@ -266,9 +308,25 @@ namespace StorageCleaner.Core.Services
                 res.SizeBytes = actualSize;
             }
 
-            // 4. Move to Windows Recycle Bin (never permanently delete).
+            // 4. Delete via Windows Recycle Bin (Safe Mode ON) or permanently (Safe Mode OFF).
             try
             {
+                if (!safeModeEnabled && _permanentDeleter != null)
+                {
+                    if (item.IsFolder)
+                    {
+                        _permanentDeleter.DeleteDirectoryPermanently(item.FullPath);
+                    }
+                    else
+                    {
+                        _permanentDeleter.DeleteFilePermanently(item.FullPath);
+                    }
+
+                    res.Succeeded = true;
+                    res.StatusMessage = "Permanently deleted";
+                    return res;
+                }
+
                 if (item.IsFolder)
                 {
                     _deleter.MoveDirectoryToRecycleBin(item.FullPath);
