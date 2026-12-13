@@ -9,7 +9,8 @@ namespace StorageCleaner.Setup
     {
         private void Application_Startup(object sender, StartupEventArgs e)
         {
-            bool isUninstall = false;
+            string currentExeName = Path.GetFileName(Assembly.GetExecutingAssembly().Location);
+            bool isUninstall = string.Equals(currentExeName, InstallerEngine.SetupExeName, StringComparison.OrdinalIgnoreCase);
             bool isSilent = false;
             bool noShortcuts = false;
             bool noRegistry = false;
@@ -40,6 +41,10 @@ namespace StorageCleaner.Setup
                 else if (string.Equals(a, "--dir", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
                 {
                     customDir = args[++i];
+                    if (!string.IsNullOrEmpty(customDir))
+                    {
+                        customDir = customDir.Trim('"', ' ');
+                    }
                 }
             }
 

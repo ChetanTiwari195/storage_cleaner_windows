@@ -63,6 +63,26 @@ Or run the compiled executable directly at:
 
 ---
 
+## Building the Distributable Installer
+
+Generate the standalone Windows installer (`dist\StorageCleaner-Setup.exe`) and portable archive (`dist\StorageCleaner-Portable-v1.0.0.zip`), and run an isolated install/launch/uninstall verification:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\build-installer.ps1 -VerifyInstaller
+```
+
+### Installing & Distributing
+
+- **Standard Installer (`dist\StorageCleaner-Setup.exe`):**
+  - Single-file self-extracting setup wizard with no external dependencies.
+  - Installs per-user by default to `%LOCALAPPDATA%\Programs\StorageCleaner` (no admin UAC prompt needed), or any custom folder you choose.
+  - Creates optional Desktop & Start Menu shortcuts, registers **Storage Analyzer & Cleaner** in Windows **Apps & Features**, preserves any existing `Config\rules.json` on upgrades, and includes `Uninstall.exe`.
+  - Supports unattended/silent install & uninstall via `--silent --dir "<path>"` and `--uninstall --silent`.
+- **Portable ZIP (`dist\StorageCleaner-Portable-v1.0.0.zip`):**
+  - Extract anywhere and run `StorageCleaner.exe` directly with no installation.
+
+---
+
 ## How to Use
 
 1. **Choose a Target (`Drives & Target`)**
@@ -110,11 +130,16 @@ Local app settings and cleanup history are stored offline in:
 d:\storage_cleaner\
 ├── StorageCleaner.sln
 ├── build.ps1
+├── build-installer.ps1
 ├── README.md
+├── dist\
+│   ├── StorageCleaner-Setup.exe            # Standalone Windows installer
+│   └── StorageCleaner-Portable-v1.0.0.zip  # Portable distribution archive
 ├── src\
 │   ├── StorageCleaner.Core\      # Drive, scanner, rules, cleanup, and local history services
 │   │   └── Config\rules.json     # Editable JSON classification rules
-│   └── StorageCleaner.App\       # WPF desktop application (MVVM)
+│   ├── StorageCleaner.App\       # WPF desktop application (MVVM)
+│   └── StorageCleaner.Setup\     # Self-extracting WPF installer & uninstaller
 └── tests\
     └── StorageCleaner.Tests\     # Core unit & integration test suite
 ```

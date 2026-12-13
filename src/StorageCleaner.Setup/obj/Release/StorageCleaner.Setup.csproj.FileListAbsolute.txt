@@ -1,0 +1,8 @@
+D:\storage_cleaner\src\StorageCleaner.Setup\bin\Release\StorageCleaner-Setup.exe
+D:\storage_cleaner\src\StorageCleaner.Setup\obj\Release\StorageCleaner.Setup.csprojResolveAssemblyReference.cache
+D:\storage_cleaner\src\StorageCleaner.Setup\obj\Release\SetupWindow.baml
+D:\storage_cleaner\src\StorageCleaner.Setup\obj\Release\SetupWindow.g.cs
+D:\storage_cleaner\src\StorageCleaner.Setup\obj\Release\App.g.cs
+D:\storage_cleaner\src\StorageCleaner.Setup\obj\Release\StorageCleaner-Setup_MarkupCompile.cache
+D:\storage_cleaner\src\StorageCleaner.Setup\obj\Release\StorageCleaner-Setup.g.resources
+D:\storage_cleaner\src\StorageCleaner.Setup\obj\Release\StorageCleaner-Setup.exe

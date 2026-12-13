@@ -154,10 +154,15 @@ namespace StorageCleaner.Setup
                     {
                         try
                         {
+                            string escapedDir = parentDir.Replace("'", "''");
+                            string psScript = string.Format(
+                                "for($i=0;$i -lt 15;$i++){{ Start-Sleep -Milliseconds 300; if(!(Test-Path -LiteralPath '{0}')){{ break }}; Remove-Item -LiteralPath '{0}' -Recurse -Force -ErrorAction SilentlyContinue }}",
+                                escapedDir);
                             System.Diagnostics.ProcessStartInfo psi = new System.Diagnostics.ProcessStartInfo
                             {
-                                FileName = "cmd.exe",
-                                Arguments = string.Format("/c ping 127.0.0.1 -n 3 > nul & rmdir /s /q \"{0}\"", parentDir),
+                                FileName = "powershell.exe",
+                                Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command \"" + psScript + "\"",
+                                WorkingDirectory = Path.GetTempPath(),
                                 CreateNoWindow = true,
                                 WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden,
                                 UseShellExecute = false
