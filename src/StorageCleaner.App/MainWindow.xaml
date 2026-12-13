@@ -401,6 +401,7 @@
                                 <TreeView.ItemContainerStyle>
                                     <Style TargetType="TreeViewItem">
                                         <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}"/>
+                                        <Setter Property="IsSelected" Value="{Binding IsTreeSelected, Mode=TwoWay}"/>
                                     </Style>
                                 </TreeView.ItemContainerStyle>
                                 <TreeView.ItemTemplate>
@@ -419,6 +420,7 @@
                         <DockPanel>
                             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                    <Button Content="Up" Style="{StaticResource SecondaryButton}" Command="{Binding ExplorerUpCommand}" Margin="0,0,6,0" ToolTip="Go to parent folder"/>
                                     <Button Content="Rescan Folder" Style="{StaticResource SecondaryButton}" Command="{Binding RescanSelectedFolderCommand}" Margin="0,0,6,0"/>
                                     <Button Content="Select Safe" Style="{StaticResource SecondaryButton}" Command="{Binding SelectSafeInViewCommand}" Margin="0,0,6,0"/>
                                     <Button Content="Select All Selectable" Style="{StaticResource SecondaryButton}" Command="{Binding SelectAllInViewCommand}" Margin="0,0,6,0"/>
@@ -430,7 +432,7 @@
                                 </StackPanel>
                             </DockPanel>
 
-                            <DataGrid ItemsSource="{Binding ExplorerChildrenRows}" AutoGenerateColumns="False" CanUserAddRows="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal" BorderThickness="1" BorderBrush="#E2E8F0" Background="White" RowHeight="32">
+                            <DataGrid ItemsSource="{Binding ExplorerChildrenRows}" MouseDoubleClick="ExplorerGrid_MouseDoubleClick" AutoGenerateColumns="False" CanUserAddRows="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal" BorderThickness="1" BorderBrush="#E2E8F0" Background="White" RowHeight="32">
                                 <DataGrid.Columns>
                                     <DataGridTemplateColumn Header="Select" Width="56">
                                         <DataGridTemplateColumn.CellTemplate>
@@ -461,11 +463,12 @@
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTemplateColumn Header="Locate" Width="76">
+                                    <DataGridTemplateColumn Header="Open" Width="76">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <Button Content="Open" Style="{StaticResource SecondaryButton}" Padding="6,2" FontSize="11"
-                                                        Command="{Binding DataContext.OpenInExplorerCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                        Visibility="{Binding IsFolder, Converter={StaticResource BoolVisConv}}"
+                                                        Command="{Binding DataContext.OpenExplorerFolderCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                         CommandParameter="{Binding}"/>
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>

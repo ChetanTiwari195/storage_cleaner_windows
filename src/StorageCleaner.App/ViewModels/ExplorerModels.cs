@@ -125,12 +125,19 @@ namespace StorageCleaner.App.ViewModels
     {
         private bool _isExpanded;
         private bool _isSelected;
+        private bool _isTreeSelected;
         private bool _childrenLoaded;
         private readonly Action _onSelectionChanged;
 
         public FolderTreeNodeViewModel(FolderNode node, Action onSelectionChanged)
+            : this(node, null, onSelectionChanged)
+        {
+        }
+
+        public FolderTreeNodeViewModel(FolderNode node, FolderTreeNodeViewModel parentVm, Action onSelectionChanged)
         {
             Node = node;
+            ParentVm = parentVm;
             _onSelectionChanged = onSelectionChanged;
             Children = new ObservableCollection<FolderTreeNodeViewModel>();
             if (node.SubFolders.Count > 0)
@@ -141,6 +148,7 @@ namespace StorageCleaner.App.ViewModels
         }
 
         public FolderNode Node { get; private set; }
+        public FolderTreeNodeViewModel ParentVm { get; private set; }
         public ObservableCollection<FolderTreeNodeViewModel> Children { get; private set; }
 
         public string Name
@@ -219,6 +227,19 @@ namespace StorageCleaner.App.ViewModels
             }
         }
 
+        public bool IsTreeSelected
+        {
+            get { return _isTreeSelected; }
+            set
+            {
+                if (_isTreeSelected != value)
+                {
+                    _isTreeSelected = value;
+                    OnPropertyChanged("IsTreeSelected");
+                }
+            }
+        }
+
         public void LoadChildren()
         {
             if (_childrenLoaded) return;
@@ -227,7 +248,7 @@ namespace StorageCleaner.App.ViewModels
 
             for (int i = 0; i < Node.SubFolders.Count; i++)
             {
-                Children.Add(new FolderTreeNodeViewModel(Node.SubFolders[i], _onSelectionChanged));
+                Children.Add(new FolderTreeNodeViewModel(Node.SubFolders[i], this, _onSelectionChanged));
             }
         }
     }

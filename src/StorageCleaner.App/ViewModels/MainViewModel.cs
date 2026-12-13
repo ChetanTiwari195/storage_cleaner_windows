@@ -180,6 +180,8 @@ namespace StorageCleaner.App.ViewModels
         public RelayCommand ClearSelectionCommand { get; private set; }
         public RelayCommand CleanSelectedCommand { get; private set; }
         public RelayCommand OpenInExplorerCommand { get; private set; }
+        public RelayCommand OpenExplorerFolderCommand { get; private set; }
+        public RelayCommand ExplorerUpCommand { get; private set; }
         public RelayCommand SaveSettingsCommand { get; private set; }
         public RelayCommand ResetRulesToDefaultCommand { get; private set; }
         public RelayCommand OpenRulesFileCommand { get; private set; }
@@ -482,6 +484,7 @@ namespace StorageCleaner.App.ViewModels
                     _selectedTreeNode = value;
                     OnPropertyChanged("SelectedTreeNode");
                     PopulateExplorerChildren(_selectedTreeNode);
+                    RelayCommand.RaiseCanExecuteChanged();
                 }
             }
         }
@@ -750,6 +753,25 @@ namespace StorageCleaner.App.ViewModels
                 }
                 OpenPathInExplorer(path);
             });
+
+            OpenExplorerFolderCommand = new RelayCommand(delegate(object param)
+            {
+                SelectableRowItem row = param as SelectableRowItem;
+                if (row != null && row.IsFolder && row.SourceFolder != null)
+                {
+                    OpenFolderInsideExplorer(row.SourceFolder);
+                }
+            });
+
+            ExplorerUpCommand = new RelayCommand(delegate(object p)
+            {
+                if (SelectedTreeNode != null && SelectedTreeNode.ParentVm != null)
+                {
+                    SelectedTreeNode.IsTreeSelected = false;
+                    SelectedTreeNode.ParentVm.IsTreeSelected = true;
+                    SelectedTreeNode = SelectedTreeNode.ParentVm;
+                }
+            }, delegate(object p) { return SelectedTreeNode != null && SelectedTreeNode.ParentVm != null; });
 
             SaveSettingsCommand = new RelayCommand(delegate(object p) { SaveSettings(); });
             ResetRulesToDefaultCommand = new RelayCommand(delegate(object p) { ResetRulesToDefault(); });
@@ -1031,6 +1053,7 @@ namespace StorageCleaner.App.ViewModels
             {
                 FolderTreeNodeViewModel rootVm = new FolderTreeNodeViewModel(result.RootFolder, RecalculateSelectionMetrics);
                 rootVm.IsExpanded = true;
+                rootVm.IsTreeSelected = true;
                 ExplorerTreeRoots.Add(rootVm);
                 SelectedTreeNode = rootVm;
                 TreemapNode = result.RootFolder;
@@ -1502,6 +1525,27 @@ namespace StorageCleaner.App.ViewModels
             _currentScan.TotalRecoverableBytes = recoverable;
             UpdateNavBadges();
             OnPropertyChanged("TotalRecoverableBytes");
+        }
+
+        private void OpenFolderInsideExplorer(FolderNode targetFolder)
+        {
+            if (targetFolder == null || SelectedTreeNode == null) return;
+
+            SelectedTreeNode.LoadChildren();
+            SelectedTreeNode.IsExpanded = true;
+
+            for (int i = 0; i < SelectedTreeNode.Children.Count; i++)
+            {
+                FolderTreeNodeViewModel childVm = SelectedTreeNode.Children[i];
+                if (childVm != null && childVm.Node == targetFolder)
+                {
+                    SelectedTreeNode.IsTreeSelected = false;
+                    childVm.IsTreeSelected = true;
+                    childVm.IsExpanded = true;
+                    SelectedTreeNode = childVm;
+                    return;
+                }
+            }
         }
 
         private void OpenPathInExplorer(string path)
