@@ -27,6 +27,7 @@ namespace StorageCleaner.Tests
             RunTest("StorageScanner_BottomUpSizesEmptyFoldersAndLongPaths", TestStorageScannerMetricsAndLongPaths);
             RunTest("StorageScanner_SkipsDirectoryJunctionsWithoutLoopOrDoubleCount", TestStorageScannerSkipsJunctions);
             RunTest("CleanupEngine_ValidationBlocksProtectedLockedAndModifiedItems", TestCleanupEngineValidation);
+            RunTest("CleanupEngine_ReportsDeletionProgress", TestCleanupProgressReporting);
             RunTest("LocalHistoryStore_PersistsHistoryAndSettings", TestLocalHistoryStore);
             RunTest("DriveService_EnumeratesReadyDrives", TestDriveService);
             RunTest("DuplicateDetector_FindsExactDuplicatesAndSkipsMiddleCollisions", TestDuplicateDetector);
@@ -693,6 +694,54 @@ namespace StorageCleaner.Tests
             catch
             {
             }
+        }
+
+        private static void TestCleanupProgressReporting()
+        {
+            string tempRoot = CreateTempDir("cleanup_progress");
+            try
+            {
+                string tempZone = Path.Combine(tempRoot, "Temp");
+                Directory.CreateDirectory(tempZone);
+                string f1 = Path.Combine(tempZone, "one.tmp");
+                string f2 = Path.Combine(tempZone, "two.tmp");
+                WriteSizedFile(f1, 100);
+                WriteSizedFile(f2, 250);
+
+                SpyRecycleBinDeleter spy = new SpyRecycleBinDeleter();
+                CleanupEngine engine = new CleanupEngine(new ClassificationEngine(RulesConfigLoader.CreateDefault()), spy);
+
+                List<CleanupCandidateSnapshot> items = new List<CleanupCandidateSnapshot>
+                {
+                    new CleanupCandidateSnapshot { FullPath = f1, ExpectedSizeBytes = 100, ExpectedModifiedUtc = File.GetLastWriteTimeUtc(f1), Safety = SafetyLevel.SafeCandidate, Category = FileCategory.Temporary },
+                    new CleanupCandidateSnapshot { FullPath = f2, ExpectedSizeBytes = 250, ExpectedModifiedUtc = File.GetLastWriteTimeUtc(f2), Safety = SafetyLevel.SafeCandidate, Category = FileCategory.Temporary }
+                };
+
+                List<CleanupProgress> updates = new List<CleanupProgress>();
+                CleanupSummary summary = engine.MoveToRecycleBin(items, new SynchronousProgress<CleanupProgress>(delegate(CleanupProgress p)
+                {
+                    updates.Add(p);
+                }));
+
+                AssertEqual(2, summary.SucceededCount, "Both files should succeed");
+                AssertTrue(updates.Count >= 2, "Progress updates should be emitted during cleanup");
+                CleanupProgress last = updates[updates.Count - 1];
+                AssertEqual(2, last.ProcessedCount, "Final ProcessedCount");
+                AssertEqual(2, last.TotalCount, "Final TotalCount");
+                AssertEqual(100.0, last.PercentComplete, "Final PercentComplete");
+                AssertEqual(350L, last.ReclaimedBytes, "Final ReclaimedBytes");
+            }
+            finally
+            {
+                DeleteTempDirForce(tempRoot);
+            }
+        }
+
+        private sealed class SynchronousProgress<T> : IProgress<T>
+        {
+            private readonly Action<T> _handler;
+            public SynchronousProgress(Action<T> handler) { _handler = handler; }
+            public void Report(T value) { _handler(value); }
         }
 
         private sealed class SpyRecycleBinDeleter : IRecycleBinDeleter

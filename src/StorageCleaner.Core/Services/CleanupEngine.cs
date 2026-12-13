@@ -7,6 +7,26 @@ using StorageCleaner.Core.Models;
 
 namespace StorageCleaner.Core.Services
 {
+    public sealed class CleanupProgress
+    {
+        public int ProcessedCount { get; set; }
+        public int TotalCount { get; set; }
+        public int SucceededCount { get; set; }
+        public int FailedCount { get; set; }
+        public int SkippedCount { get; set; }
+        public long ReclaimedBytes { get; set; }
+        public string CurrentPath { get; set; }
+
+        public double PercentComplete
+        {
+            get
+            {
+                if (TotalCount <= 0) return 0.0;
+                return Math.Round((double)ProcessedCount * 100.0 / (double)TotalCount, 1);
+            }
+        }
+    }
+
     public interface IRecycleBinDeleter
     {
         void MoveFileToRecycleBin(string fullPath);
@@ -52,6 +72,11 @@ namespace StorageCleaner.Core.Services
 
         public CleanupSummary MoveToRecycleBin(IList<CleanupCandidateSnapshot> candidates)
         {
+            return MoveToRecycleBin(candidates, null);
+        }
+
+        public CleanupSummary MoveToRecycleBin(IList<CleanupCandidateSnapshot> candidates, IProgress<CleanupProgress> progress)
+        {
             CleanupSummary summary = new CleanupSummary
             {
                 ExecutedUtc = DateTime.UtcNow,
@@ -73,13 +98,17 @@ namespace StorageCleaner.Core.Services
             });
 
             List<string> deletedFolders = new List<string>();
+            int totalCount = ordered.Count;
 
             for (int i = 0; i < ordered.Count; i++)
             {
                 CleanupCandidateSnapshot item = ordered[i];
+                string itemPath = item != null ? item.FullPath : string.Empty;
+
                 if (item == null || string.IsNullOrWhiteSpace(item.FullPath))
                 {
                     summary.SkippedCount++;
+                    ReportProgress(progress, i + 1, totalCount, summary, itemPath);
                     continue;
                 }
 
@@ -96,8 +125,11 @@ namespace StorageCleaner.Core.Services
                 if (coveredByDeletedParent)
                 {
                     summary.SkippedCount++;
+                    ReportProgress(progress, i + 1, totalCount, summary, item.FullPath);
                     continue;
                 }
+
+                ReportProgress(progress, i, totalCount, summary, item.FullPath);
 
                 CleanupItemResult itemResult = ProcessSingleItem(item);
                 summary.Results.Add(itemResult);
@@ -115,9 +147,31 @@ namespace StorageCleaner.Core.Services
                 {
                     summary.FailedCount++;
                 }
+
+                ReportProgress(progress, i + 1, totalCount, summary, item.FullPath);
             }
 
             return summary;
+        }
+
+        private static void ReportProgress(
+            IProgress<CleanupProgress> progress,
+            int processedCount,
+            int totalCount,
+            CleanupSummary summary,
+            string currentPath)
+        {
+            if (progress == null) return;
+            progress.Report(new CleanupProgress
+            {
+                ProcessedCount = processedCount,
+                TotalCount = totalCount,
+                SucceededCount = summary.SucceededCount,
+                FailedCount = summary.FailedCount,
+                SkippedCount = summary.SkippedCount,
+                ReclaimedBytes = summary.ReclaimedBytes,
+                CurrentPath = currentPath ?? string.Empty
+            });
         }
 
         private CleanupItemResult ProcessSingleItem(CleanupCandidateSnapshot item)

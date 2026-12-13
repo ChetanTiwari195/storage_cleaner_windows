@@ -93,6 +93,11 @@ namespace StorageCleaner.App.ViewModels
 
         private int _selectedCount;
         private long _selectedTotalBytes;
+        private double _cleanupProgressValue;
+        private int _cleanupProcessedCount;
+        private int _cleanupTotalCount;
+        private long _cleanupReclaimedSoFar;
+        private string _cleanupCurrentPath;
 
         public MainViewModel()
         {
@@ -476,6 +481,36 @@ namespace StorageCleaner.App.ViewModels
         {
             get { return _selectedTotalBytes; }
             set { _selectedTotalBytes = value; OnPropertyChanged("SelectedTotalBytes"); }
+        }
+
+        public double CleanupProgressValue
+        {
+            get { return _cleanupProgressValue; }
+            set { _cleanupProgressValue = value; OnPropertyChanged("CleanupProgressValue"); }
+        }
+
+        public int CleanupProcessedCount
+        {
+            get { return _cleanupProcessedCount; }
+            set { _cleanupProcessedCount = value; OnPropertyChanged("CleanupProcessedCount"); }
+        }
+
+        public int CleanupTotalCount
+        {
+            get { return _cleanupTotalCount; }
+            set { _cleanupTotalCount = value; OnPropertyChanged("CleanupTotalCount"); }
+        }
+
+        public long CleanupReclaimedSoFar
+        {
+            get { return _cleanupReclaimedSoFar; }
+            set { _cleanupReclaimedSoFar = value; OnPropertyChanged("CleanupReclaimedSoFar"); }
+        }
+
+        public string CleanupCurrentPath
+        {
+            get { return _cleanupCurrentPath; }
+            set { _cleanupCurrentPath = value; OnPropertyChanged("CleanupCurrentPath"); }
         }
 
         public bool HasSelection
@@ -1136,13 +1171,27 @@ namespace StorageCleaner.App.ViewModels
             }
 
             IsCleaning = true;
+            CleanupTotalCount = candidates.Count;
+            CleanupProcessedCount = 0;
+            CleanupProgressValue = 0.0;
+            CleanupReclaimedSoFar = 0L;
+            CleanupCurrentPath = candidates[0].FullPath;
             StatusMessage = "Moving selected items to Recycle Bin...";
+
+            IProgress<CleanupProgress> cleanupProgress = new Progress<CleanupProgress>(delegate(CleanupProgress p)
+            {
+                CleanupProcessedCount = p.ProcessedCount;
+                CleanupTotalCount = p.TotalCount;
+                CleanupProgressValue = p.PercentComplete;
+                CleanupReclaimedSoFar = p.ReclaimedBytes;
+                CleanupCurrentPath = p.CurrentPath;
+            });
 
             try
             {
                 CleanupSummary summary = await Task.Run(delegate
                 {
-                    return _cleanupEngine.MoveToRecycleBin(candidates);
+                    return _cleanupEngine.MoveToRecycleBin(candidates, cleanupProgress);
                 });
 
                 LastCleanupSummary = summary;

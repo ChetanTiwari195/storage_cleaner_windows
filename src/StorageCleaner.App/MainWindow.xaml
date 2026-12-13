@@ -129,25 +129,49 @@
                 </Grid>
             </Border>
 
-            <!-- Live Scan Progress Banner -->
-            <Border Grid.Row="1" Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="0,0,0,1" Padding="20,8" Visibility="{Binding IsScanning, Converter={StaticResource BoolVisConv}}">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="220"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <ProgressBar IsIndeterminate="True" Height="8" VerticalAlignment="Center" Margin="0,0,14,0"/>
-                    <TextBlock Grid.Column="1" Text="{Binding ProgressPath}" Foreground="#1E40AF" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Foreground="#1E3A8A" FontSize="12" FontWeight="SemiBold" Margin="14,0,0,0" VerticalAlignment="Center">
-                        <Run Text="{Binding ProgressFiles, StringFormat={}{0:N0} files}"/>
-                        <Run Text=" · "/>
-                        <Run Text="{Binding ProgressFolders, StringFormat={}{0:N0} folders}"/>
-                        <Run Text=" · "/>
-                        <Run Text="{Binding ProgressBytes, Converter={StaticResource BytesConv}}"/>
-                    </TextBlock>
-                </Grid>
-            </Border>
+            <!-- Live Scan & Cleanup Progress Banners -->
+            <StackPanel Grid.Row="1">
+                <Border Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="0,0,0,1" Padding="20,8" Visibility="{Binding IsScanning, Converter={StaticResource BoolVisConv}}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="220"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <ProgressBar IsIndeterminate="True" Height="8" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                        <TextBlock Grid.Column="1" Text="{Binding ProgressPath}" Foreground="#1E40AF" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Column="2" Foreground="#1E3A8A" FontSize="12" FontWeight="SemiBold" Margin="14,0,0,0" VerticalAlignment="Center">
+                            <Run Text="{Binding ProgressFiles, StringFormat={}{0:N0} files}"/>
+                            <Run Text=" · "/>
+                            <Run Text="{Binding ProgressFolders, StringFormat={}{0:N0} folders}"/>
+                            <Run Text=" · "/>
+                            <Run Text="{Binding ProgressBytes, Converter={StaticResource BytesConv}}"/>
+                        </TextBlock>
+                    </Grid>
+                </Border>
+
+                <Border Background="#FEF2F2" BorderBrush="#FECACA" BorderThickness="0,0,0,1" Padding="20,8" Visibility="{Binding IsCleaning, Converter={StaticResource BoolVisConv}}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="240"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding CleanupProgressValue, Mode=OneWay}" Height="10" Foreground="#DC2626" Background="#FEE2E2" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                        <TextBlock Grid.Column="1" Text="{Binding CleanupCurrentPath}" Foreground="#991B1B" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Column="2" Foreground="#7F1D1D" FontSize="12" FontWeight="SemiBold" Margin="14,0,0,0" VerticalAlignment="Center">
+                            <Run Text="Deleting "/>
+                            <Run Text="{Binding CleanupProcessedCount, StringFormat={}{0:N0}}"/>
+                            <Run Text=" / "/>
+                            <Run Text="{Binding CleanupTotalCount, StringFormat={}{0:N0}}"/>
+                            <Run Text=" ("/>
+                            <Run Text="{Binding CleanupProgressValue, StringFormat={}{0:0}%}"/>
+                            <Run Text=") · Reclaimed "/>
+                            <Run Text="{Binding CleanupReclaimedSoFar, Converter={StaticResource BytesConv}}"/>
+                        </TextBlock>
+                    </Grid>
+                </Border>
+            </StackPanel>
 
             <!-- Page Content Switcher -->
             <Grid Grid.Row="2" Margin="20,16">
