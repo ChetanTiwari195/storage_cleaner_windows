@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using StorageCleaner.App.ViewModels;
 using StorageCleaner.Core.Models;
 
@@ -17,9 +18,10 @@ namespace StorageCleaner.App
         private void ExplorerTree_SelectedItemChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
         {
             MainViewModel vm = DataContext as MainViewModel;
-            if (vm != null)
+            FolderTreeNodeViewModel next = e.NewValue as FolderTreeNodeViewModel;
+            if (vm != null && next != null && !next.IsPlaceholder)
             {
-                vm.SelectedTreeNode = e.NewValue as FolderTreeNodeViewModel;
+                vm.SelectedTreeNode = next;
             }
         }
 
@@ -29,7 +31,20 @@ namespace StorageCleaner.App
             DataGrid grid = sender as DataGrid;
             if (vm == null || grid == null) return;
 
-            SelectableRowItem row = grid.SelectedItem as SelectableRowItem;
+            DependencyObject dep = e.OriginalSource as DependencyObject;
+            while (dep != null && !(dep is DataGridRow))
+            {
+                if (dep is System.Windows.Controls.Primitives.DataGridColumnHeader || dep is CheckBox)
+                {
+                    return;
+                }
+                dep = VisualTreeHelper.GetParent(dep);
+            }
+
+            DataGridRow rowContainer = dep as DataGridRow;
+            if (rowContainer == null) return;
+
+            SelectableRowItem row = rowContainer.Item as SelectableRowItem;
             if (row != null && row.IsFolder && vm.OpenExplorerFolderCommand.CanExecute(row))
             {
                 vm.OpenExplorerFolderCommand.Execute(row);

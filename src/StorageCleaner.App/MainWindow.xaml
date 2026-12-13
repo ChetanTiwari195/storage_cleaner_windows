@@ -397,7 +397,8 @@
                     <Border Grid.Column="0" Style="{StaticResource CardStyle}" Padding="10">
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Top" Text="Folder Hierarchy (Sorted by Size)" FontWeight="SemiBold" FontSize="13.5" Margin="4,0,4,8"/>
-                            <TreeView ItemsSource="{Binding ExplorerTreeRoots}" SelectedItemChanged="ExplorerTree_SelectedItemChanged" BorderThickness="0">
+                            <TreeView ItemsSource="{Binding ExplorerTreeRoots}" SelectedItemChanged="ExplorerTree_SelectedItemChanged" BorderThickness="0"
+                                      VirtualizingStackPanel.IsVirtualizing="True" VirtualizingStackPanel.VirtualizationMode="Standard">
                                 <TreeView.ItemContainerStyle>
                                     <Style TargetType="TreeViewItem">
                                         <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}"/>
@@ -432,7 +433,8 @@
                                 </StackPanel>
                             </DockPanel>
 
-                            <DataGrid ItemsSource="{Binding ExplorerChildrenRows}" MouseDoubleClick="ExplorerGrid_MouseDoubleClick" AutoGenerateColumns="False" CanUserAddRows="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal" BorderThickness="1" BorderBrush="#E2E8F0" Background="White" RowHeight="32">
+                            <DataGrid ItemsSource="{Binding ExplorerChildrenRows}" MouseDoubleClick="ExplorerGrid_MouseDoubleClick" AutoGenerateColumns="False" CanUserAddRows="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal" BorderThickness="1" BorderBrush="#E2E8F0" Background="White" RowHeight="32"
+                                      EnableRowVirtualization="True" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
                                 <DataGrid.Columns>
                                     <DataGridTemplateColumn Header="Select" Width="56">
                                         <DataGridTemplateColumn.CellTemplate>

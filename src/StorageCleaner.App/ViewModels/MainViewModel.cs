@@ -759,7 +759,19 @@ namespace StorageCleaner.App.ViewModels
                 SelectableRowItem row = param as SelectableRowItem;
                 if (row != null && row.IsFolder && row.SourceFolder != null)
                 {
-                    OpenFolderInsideExplorer(row.SourceFolder);
+                    FolderNode folder = row.SourceFolder;
+                    // Defer clearing DataGrid ItemsSource until after the button/row input event completes.
+                    if (System.Windows.Application.Current != null && System.Windows.Application.Current.Dispatcher != null)
+                    {
+                        System.Windows.Application.Current.Dispatcher.BeginInvoke(new Action(delegate
+                        {
+                            OpenFolderInsideExplorer(folder);
+                        }));
+                    }
+                    else
+                    {
+                        OpenFolderInsideExplorer(folder);
+                    }
                 }
             });
 
@@ -767,9 +779,10 @@ namespace StorageCleaner.App.ViewModels
             {
                 if (SelectedTreeNode != null && SelectedTreeNode.ParentVm != null)
                 {
+                    FolderTreeNodeViewModel parent = SelectedTreeNode.ParentVm;
                     SelectedTreeNode.IsTreeSelected = false;
-                    SelectedTreeNode.ParentVm.IsTreeSelected = true;
-                    SelectedTreeNode = SelectedTreeNode.ParentVm;
+                    parent.IsTreeSelected = true;
+                    SelectedTreeNode = parent;
                 }
             }, delegate(object p) { return SelectedTreeNode != null && SelectedTreeNode.ParentVm != null; });
 
@@ -1017,6 +1030,14 @@ namespace StorageCleaner.App.ViewModels
             }
         }
 
+        public void LoadScanResult(ScanResult result)
+        {
+            if (result != null)
+            {
+                ApplyScanResult(result);
+            }
+        }
+
         private void ApplyScanResult(ScanResult result)
         {
             _currentScan = result;
@@ -1107,22 +1128,27 @@ namespace StorageCleaner.App.ViewModels
         private void PopulateExplorerChildren(FolderTreeNodeViewModel treeNode)
         {
             ExplorerChildrenRows.Clear();
-            if (treeNode == null || treeNode.Node == null) return;
+            if (treeNode == null || treeNode.IsPlaceholder || treeNode.Node == null) return;
 
-            for (int i = 0; i < treeNode.Node.SubFolders.Count; i++)
+            const int MaxExplorerRows = 5000;
+            int added = 0;
+
+            for (int i = 0; i < treeNode.Node.SubFolders.Count && added < MaxExplorerRows; i++)
             {
                 FolderNode sub = treeNode.Node.SubFolders[i];
                 if (MatchesSafetyFilter(sub.Safety))
                 {
                     ExplorerChildrenRows.Add(new SelectableRowItem(sub, RecalculateSelectionMetrics));
+                    added++;
                 }
             }
-            for (int i = 0; i < treeNode.Node.Files.Count; i++)
+            for (int i = 0; i < treeNode.Node.Files.Count && added < MaxExplorerRows; i++)
             {
                 ScannedFileItem file = treeNode.Node.Files[i];
                 if (MatchesSafetyFilter(file.Safety))
                 {
                     ExplorerChildrenRows.Add(new SelectableRowItem(file, RecalculateSelectionMetrics));
+                    added++;
                 }
             }
         }
@@ -1529,19 +1555,26 @@ namespace StorageCleaner.App.ViewModels
 
         private void OpenFolderInsideExplorer(FolderNode targetFolder)
         {
-            if (targetFolder == null || SelectedTreeNode == null) return;
+            if (targetFolder == null) return;
 
-            SelectedTreeNode.LoadChildren();
-            SelectedTreeNode.IsExpanded = true;
-
-            for (int i = 0; i < SelectedTreeNode.Children.Count; i++)
+            FolderTreeNodeViewModel parentVm = SelectedTreeNode;
+            if (parentVm == null || parentVm.IsPlaceholder)
             {
-                FolderTreeNodeViewModel childVm = SelectedTreeNode.Children[i];
-                if (childVm != null && childVm.Node == targetFolder)
+                parentVm = ExplorerTreeRoots.Count > 0 ? ExplorerTreeRoots[0] : null;
+            }
+            if (parentVm == null) return;
+
+            parentVm.LoadChildren();
+            parentVm.IsExpanded = true;
+
+            for (int i = 0; i < parentVm.Children.Count; i++)
+            {
+                FolderTreeNodeViewModel childVm = parentVm.Children[i];
+                if (childVm != null && !childVm.IsPlaceholder && childVm.Node == targetFolder)
                 {
-                    SelectedTreeNode.IsTreeSelected = false;
-                    childVm.IsTreeSelected = true;
+                    parentVm.IsTreeSelected = false;
                     childVm.IsExpanded = true;
+                    childVm.IsTreeSelected = true;
                     SelectedTreeNode = childVm;
                     return;
                 }
@@ -1677,9 +1710,12 @@ namespace StorageCleaner.App.ViewModels
             for (int i = 0; i < nodes.Count; i++)
             {
                 FolderTreeNodeViewModel n = nodes[i];
-                if (n == null) continue;
+                if (n == null || n.IsPlaceholder) continue;
                 n.RefreshCanSelect();
-                RefreshTreeCanSelect(n.Children);
+                if (n.IsChildrenLoaded)
+                {
+                    RefreshTreeCanSelect(n.Children);
+                }
             }
         }
 

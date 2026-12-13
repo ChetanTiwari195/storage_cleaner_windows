@@ -129,6 +129,13 @@ namespace StorageCleaner.App.ViewModels
         private bool _childrenLoaded;
         private readonly Action _onSelectionChanged;
 
+        private FolderTreeNodeViewModel()
+        {
+            IsPlaceholder = true;
+            Node = new FolderNode { Name = "Loading...", FullPath = string.Empty };
+            Children = new ObservableCollection<FolderTreeNodeViewModel>();
+        }
+
         public FolderTreeNodeViewModel(FolderNode node, Action onSelectionChanged)
             : this(node, null, onSelectionChanged)
         {
@@ -136,17 +143,19 @@ namespace StorageCleaner.App.ViewModels
 
         public FolderTreeNodeViewModel(FolderNode node, FolderTreeNodeViewModel parentVm, Action onSelectionChanged)
         {
-            Node = node;
+            Node = node ?? new FolderNode { Name = string.Empty, FullPath = string.Empty };
             ParentVm = parentVm;
             _onSelectionChanged = onSelectionChanged;
             Children = new ObservableCollection<FolderTreeNodeViewModel>();
-            if (node.SubFolders.Count > 0)
+            if (Node.SubFolders != null && Node.SubFolders.Count > 0)
             {
-                // Placeholder for lazy tree expansion so huge drives stay fast in WPF TreeView.
-                Children.Add(null);
+                // Non-null sentinel for lazy tree expansion so WPF TreeViewItem never binds to a null DataContext.
+                Children.Add(new FolderTreeNodeViewModel());
             }
         }
 
+        public bool IsPlaceholder { get; private set; }
+        public bool IsChildrenLoaded { get { return _childrenLoaded; } }
         public FolderNode Node { get; private set; }
         public FolderTreeNodeViewModel ParentVm { get; private set; }
         public ObservableCollection<FolderTreeNodeViewModel> Children { get; private set; }
@@ -242,7 +251,7 @@ namespace StorageCleaner.App.ViewModels
 
         public void LoadChildren()
         {
-            if (_childrenLoaded) return;
+            if (_childrenLoaded || IsPlaceholder || Node == null || Node.SubFolders == null) return;
             _childrenLoaded = true;
             Children.Clear();
 
