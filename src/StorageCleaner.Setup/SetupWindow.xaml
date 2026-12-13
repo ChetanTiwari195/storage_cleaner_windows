@@ -6,67 +6,195 @@
         Width="560" Height="430"
         ResizeMode="NoResize"
         WindowStartupLocation="CenterScreen"
-        Background="#F1F5F9"
-        FontFamily="Segoe UI">
+        Background="#F3F3F3"
+        FontFamily="Segoe UI Variable Text, Segoe UI">
+    <Window.Resources>
+        <Style x:Key="Win11PrimaryButton" TargetType="Button">
+            <Setter Property="Background" Value="#0067C0"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="Padding" Value="18,7"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#005A9E"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="Win11SecondaryButton" TargetType="Button">
+            <Setter Property="Background" Value="#FFFFFF"/>
+            <Setter Property="Foreground" Value="#1A1A1A"/>
+            <Setter Property="BorderBrush" Value="#D6D6D6"/>
+            <Setter Property="BorderThickness" Value="1,1,1,1.5"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="Padding" Value="14,7"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#F6F6F6"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="TextBox">
+            <Setter Property="Background" Value="#FFFFFF"/>
+            <Setter Property="Foreground" Value="#1A1A1A"/>
+            <Setter Property="BorderBrush" Value="#D1D1D1"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="8,6"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4">
+                            <Grid>
+                                <ScrollViewer x:Name="PART_ContentHost" Margin="2,0" VerticalAlignment="Center"/>
+                                <Border x:Name="FocusBar" Height="1.5" Background="#8A8A8A" VerticalAlignment="Bottom" CornerRadius="0,0,4,4"/>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="FocusBar" Property="Height" Value="2"/>
+                                <Setter TargetName="FocusBar" Property="Background" Value="#0067C0"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="ProgressBar">
+            <Setter Property="Foreground" Value="#0067C0"/>
+            <Setter Property="Background" Value="#E6E6E6"/>
+            <Setter Property="Height" Value="5"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ProgressBar">
+                        <Grid ClipToBounds="True">
+                            <Border Background="{TemplateBinding Background}" CornerRadius="3"/>
+                            <Border x:Name="PART_Indicator" HorizontalAlignment="Left" Background="{TemplateBinding Foreground}" CornerRadius="3"/>
+                            <Border x:Name="IndeterminateThumb" Width="90" HorizontalAlignment="Left" Background="{TemplateBinding Foreground}" CornerRadius="3" Visibility="Collapsed">
+                                <Border.RenderTransform>
+                                    <TranslateTransform x:Name="MarqueeTransform" X="-95"/>
+                                </Border.RenderTransform>
+                            </Border>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsIndeterminate" Value="True">
+                                <Setter TargetName="PART_Indicator" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="IndeterminateThumb" Property="Visibility" Value="Visible"/>
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard x:Name="MarqueeBegin">
+                                        <Storyboard RepeatBehavior="Forever">
+                                            <DoubleAnimation Storyboard.TargetName="MarqueeTransform"
+                                                             Storyboard.TargetProperty="X"
+                                                             From="-95" To="480"
+                                                             Duration="0:0:1.25"
+                                                             AccelerationRatio="0.25"
+                                                             DecelerationRatio="0.25"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <StopStoryboard BeginStoryboardName="MarqueeBegin"/>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="86"/>
+            <RowDefinition Height="78"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- Header -->
-        <Border Grid.Row="0" Background="#0F172A" Padding="24,18">
-            <StackPanel VerticalAlignment="Center">
-                <TextBlock x:Name="HeaderTitleText" Text="Install Storage Analyzer &amp; Cleaner" Foreground="White" FontSize="19" FontWeight="Bold"/>
-                <TextBlock Text="Version 1.0.0 · Offline Windows Storage Analyzer &amp; Safe Recycle Bin Cleaner" Foreground="#94A3B8" FontSize="12" Margin="0,4,0,0"/>
+        <!-- Win11 Light Header -->
+        <Border Grid.Row="0" Background="#F3F3F3" Padding="24,14">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Image Source="pack://application:,,,/Resources/app.ico" Width="36" Height="36" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock x:Name="HeaderTitleText" Text="Install Storage Analyzer &amp; Cleaner" Foreground="#1A1A1A" FontSize="18" FontWeight="SemiBold"/>
+                    <TextBlock Text="Version 1.0.0 · Offline Windows Storage Analyzer &amp; Safe Recycle Bin Cleaner" Foreground="#5C5C5C" FontSize="12" Margin="0,2,0,0"/>
+                </StackPanel>
             </StackPanel>
         </Border>
 
-        <!-- Body -->
-        <Border Grid.Row="1" Margin="20,16" Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="20">
+        <!-- Body Card -->
+        <Border Grid.Row="1" Margin="20,4,20,16" Background="White" BorderBrush="#E5E5E5" BorderThickness="1" CornerRadius="8" Padding="20">
             <Grid>
                 <!-- Install Options Panel -->
                 <StackPanel x:Name="InstallPanel">
-                    <TextBlock Text="Destination Folder" FontWeight="SemiBold" FontSize="13" Foreground="#0F172A"/>
-                    <TextBlock Text="Installs per-user by default without requiring administrator elevation." FontSize="11.5" Foreground="#64748B" Margin="0,2,0,8"/>
+                    <TextBlock Text="Destination Folder" FontWeight="SemiBold" FontSize="13" Foreground="#1A1A1A"/>
+                    <TextBlock Text="Installs per-user by default without requiring administrator elevation." FontSize="11.5" Foreground="#5C5C5C" Margin="0,2,0,8"/>
                     <DockPanel Margin="0,0,0,16">
-                        <Button DockPanel.Dock="Right" Content="Browse..." Click="BrowseButton_Click" Padding="12,6" Margin="8,0,0,0" Background="White" BorderBrush="#CBD5E1"/>
-                        <TextBox x:Name="InstallDirBox" Padding="8,6" BorderBrush="#CBD5E1" BorderThickness="1" FontSize="12.5"/>
+                        <Button DockPanel.Dock="Right" Content="Browse..." Style="{StaticResource Win11SecondaryButton}" Click="BrowseButton_Click" Padding="12,6" Margin="8,0,0,0"/>
+                        <TextBox x:Name="InstallDirBox"/>
                     </DockPanel>
 
-                    <TextBlock Text="Options" FontWeight="SemiBold" FontSize="13" Foreground="#0F172A" Margin="0,0,0,8"/>
+                    <TextBlock Text="Options" FontWeight="SemiBold" FontSize="13" Foreground="#1A1A1A" Margin="0,0,0,8"/>
                     <CheckBox x:Name="DesktopShortcutCheck" Content="Create Desktop shortcut" IsChecked="True" Margin="0,0,0,6"/>
                     <CheckBox x:Name="StartMenuShortcutCheck" Content="Create Start Menu shortcuts (including Uninstaller)" IsChecked="True" Margin="0,0,0,6"/>
                     <CheckBox x:Name="PreserveRulesCheck" Content="Keep existing Config\rules.json if already installed" IsChecked="True" Margin="0,0,0,14"/>
 
-                    <TextBlock x:Name="StatusText" Text="Ready to install." FontSize="12" Foreground="#475569" TextWrapping="Wrap"/>
-                    <ProgressBar x:Name="InstallProgress" Height="8" Margin="0,8,0,0" Visibility="Collapsed" IsIndeterminate="True"/>
+                    <TextBlock x:Name="StatusText" Text="Ready to install." FontSize="12" Foreground="#5C5C5C" TextWrapping="Wrap"/>
+                    <ProgressBar x:Name="InstallProgress" Margin="0,8,0,0" Visibility="Collapsed" IsIndeterminate="True"/>
                 </StackPanel>
 
                 <!-- Uninstall Panel -->
                 <StackPanel x:Name="UninstallPanel" Visibility="Collapsed">
-                    <TextBlock Text="Uninstall Storage Analyzer &amp; Cleaner" FontWeight="SemiBold" FontSize="15" Foreground="#0F172A"/>
-                    <TextBlock Text="This will remove the application executable, shortcuts, and Windows Apps &amp; Features entry. Your local scan/cleanup history under %LOCALAPPDATA%\StorageCleaner is kept unless removed manually." FontSize="12.5" Foreground="#475569" TextWrapping="Wrap" Margin="0,8,0,16"/>
-                    <TextBlock x:Name="UninstallDirText" FontSize="12" Foreground="#64748B" TextWrapping="Wrap" Margin="0,0,0,12"/>
-                    <TextBlock x:Name="UninstallStatusText" Text="Click Uninstall to remove Storage Cleaner." FontSize="12" Foreground="#0F172A"/>
-                    <ProgressBar x:Name="UninstallProgress" Height="8" Margin="0,10,0,0" Visibility="Collapsed" IsIndeterminate="True"/>
+                    <TextBlock Text="Uninstall Storage Analyzer &amp; Cleaner" FontWeight="SemiBold" FontSize="15" Foreground="#1A1A1A"/>
+                    <TextBlock Text="This will remove the application executable, shortcuts, and Windows Apps &amp; Features entry. Your local scan/cleanup history under %LOCALAPPDATA%\StorageCleaner is kept unless removed manually." FontSize="12.5" Foreground="#5C5C5C" TextWrapping="Wrap" Margin="0,8,0,16"/>
+                    <TextBlock x:Name="UninstallDirText" FontSize="12" Foreground="#5C5C5C" TextWrapping="Wrap" Margin="0,0,0,12"/>
+                    <TextBlock x:Name="UninstallStatusText" Text="Click Uninstall to remove Storage Cleaner." FontSize="12" Foreground="#1A1A1A"/>
+                    <ProgressBar x:Name="UninstallProgress" Margin="0,10,0,0" Visibility="Collapsed" IsIndeterminate="True" Foreground="#C42B1C"/>
                 </StackPanel>
 
                 <!-- Finished Panel -->
                 <StackPanel x:Name="DonePanel" Visibility="Collapsed" VerticalAlignment="Center">
-                    <TextBlock x:Name="DoneTitleText" Text="Installation Complete!" FontSize="17" FontWeight="Bold" Foreground="#16A34A"/>
-                    <TextBlock x:Name="DoneDetailsText" Text="Storage Analyzer &amp; Cleaner has been installed." FontSize="12.5" Foreground="#334155" TextWrapping="Wrap" Margin="0,8,0,16"/>
+                    <TextBlock x:Name="DoneTitleText" Text="Installation Complete!" FontSize="17" FontWeight="SemiBold" Foreground="#0F7B0F"/>
+                    <TextBlock x:Name="DoneDetailsText" Text="Storage Analyzer &amp; Cleaner has been installed." FontSize="12.5" Foreground="#1A1A1A" TextWrapping="Wrap" Margin="0,8,0,16"/>
                     <CheckBox x:Name="LaunchAfterInstallCheck" Content="Launch Storage Analyzer &amp; Cleaner now" IsChecked="True"/>
                 </StackPanel>
             </Grid>
         </Border>
 
         <!-- Footer -->
-        <Border Grid.Row="2" Background="White" BorderBrush="#E2E8F0" BorderThickness="0,1,0,0" Padding="20,12">
+        <Border Grid.Row="2" Background="#F9F9F9" BorderBrush="#E5E5E5" BorderThickness="0,1,0,0" Padding="20,12">
             <DockPanel LastChildFill="False">
-                <Button x:Name="CancelButton" DockPanel.Dock="Right" Content="Cancel" Click="CancelButton_Click" Padding="14,7" Background="White" BorderBrush="#CBD5E1"/>
-                <Button x:Name="ActionButton" DockPanel.Dock="Right" Content="Install" Click="ActionButton_Click" Padding="18,7" Margin="0,0,8,0" Background="#2563EB" Foreground="White" FontWeight="SemiBold" BorderThickness="0"/>
+                <Button x:Name="CancelButton" DockPanel.Dock="Right" Content="Cancel" Style="{StaticResource Win11SecondaryButton}" Click="CancelButton_Click"/>
+                <Button x:Name="ActionButton" DockPanel.Dock="Right" Content="Install" Style="{StaticResource Win11PrimaryButton}" Click="ActionButton_Click" Margin="0,0,8,0"/>
             </DockPanel>
         </Border>
     </Grid>

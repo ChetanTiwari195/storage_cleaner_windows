@@ -2,14 +2,19 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Forms;
+using System.Windows.Interop;
 
 namespace StorageCleaner.Setup
 {
     public partial class SetupWindow : Window
     {
+        [DllImport("dwmapi.dll", PreserveSig = true)]
+        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+
         private readonly bool _isUninstall;
         private readonly string _uninstallDirectory;
         private bool _isCompleted;
@@ -18,6 +23,23 @@ namespace StorageCleaner.Setup
         public SetupWindow(bool isUninstall, string customDir)
         {
             InitializeComponent();
+            SourceInitialized += delegate
+            {
+                try
+                {
+                    IntPtr hwnd = new WindowInteropHelper(this).Handle;
+                    if (hwnd == IntPtr.Zero) return;
+                    int dark = 0;
+                    DwmSetWindowAttribute(hwnd, 20, ref dark, sizeof(int));
+                    int corner = 2;
+                    DwmSetWindowAttribute(hwnd, 33, ref corner, sizeof(int));
+                    int caption = 0x00F3F3F3;
+                    DwmSetWindowAttribute(hwnd, 35, ref caption, sizeof(int));
+                    int text = 0x001A1A1A;
+                    DwmSetWindowAttribute(hwnd, 36, ref text, sizeof(int));
+                }
+                catch { }
+            };
             _isUninstall = isUninstall;
             _uninstallDirectory = !string.IsNullOrWhiteSpace(customDir)
                 ? customDir

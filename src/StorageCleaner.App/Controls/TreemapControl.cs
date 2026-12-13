@@ -351,15 +351,15 @@ namespace StorageCleaner.App.Controls
         {
             if (folder.Safety == SafetyLevel.Protected)
             {
-                return CreateFrozenBrush(185, 28, 28);
+                return CreateFrozenBrush(196, 43, 28);
             }
             int palette = index % 4;
             switch (palette)
             {
-                case 0: return CreateFrozenBrush(37, 99, 235);
-                case 1: return CreateFrozenBrush(29, 78, 216);
-                case 2: return CreateFrozenBrush(79, 70, 229);
-                default: return CreateFrozenBrush(3, 105, 161);
+                case 0: return CreateFrozenBrush(0, 103, 192);
+                case 1: return CreateFrozenBrush(15, 108, 189);
+                case 2: return CreateFrozenBrush(79, 107, 237);
+                default: return CreateFrozenBrush(3, 131, 135);
             }
         }
 
@@ -367,14 +367,14 @@ namespace StorageCleaner.App.Controls
         {
             switch (category)
             {
-                case FileCategory.Temporary: return CreateFrozenBrush(217, 119, 6);
-                case FileCategory.Cache: return CreateFrozenBrush(2, 132, 199);
-                case FileCategory.Logs: return CreateFrozenBrush(147, 51, 234);
-                case FileCategory.Downloads: return CreateFrozenBrush(59, 130, 246);
-                case FileCategory.System: return CreateFrozenBrush(220, 38, 38);
-                case FileCategory.Application: return CreateFrozenBrush(71, 85, 105);
-                case FileCategory.UserData: return CreateFrozenBrush(22, 163, 74);
-                default: return CreateFrozenBrush(100, 116, 139);
+                case FileCategory.Temporary: return CreateFrozenBrush(157, 93, 0);
+                case FileCategory.Cache: return CreateFrozenBrush(0, 120, 212);
+                case FileCategory.Logs: return CreateFrozenBrush(135, 100, 184);
+                case FileCategory.Downloads: return CreateFrozenBrush(43, 136, 216);
+                case FileCategory.System: return CreateFrozenBrush(196, 43, 28);
+                case FileCategory.Application: return CreateFrozenBrush(92, 92, 92);
+                case FileCategory.UserData: return CreateFrozenBrush(15, 123, 15);
+                default: return CreateFrozenBrush(122, 122, 122);
             }
         }
 

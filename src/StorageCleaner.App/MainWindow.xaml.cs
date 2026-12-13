@@ -12,6 +12,7 @@ namespace StorageCleaner.App
         public MainWindow()
         {
             InitializeComponent();
+            Win11WindowChrome.ApplyLightTheme(this);
             DataContext = new MainViewModel();
         }
 
@@ -22,6 +23,11 @@ namespace StorageCleaner.App
             if (vm != null && next != null && !next.IsPlaceholder)
             {
                 vm.SelectedTreeNode = next;
+                TreeViewItem tvi = e.OriginalSource as TreeViewItem;
+                if (tvi != null)
+                {
+                    tvi.BringIntoView();
+                }
             }
         }
 

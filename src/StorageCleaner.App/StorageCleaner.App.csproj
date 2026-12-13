@@ -73,6 +73,7 @@
     <Compile Include="ViewModels\MainViewModel.cs" />
     <Compile Include="ViewModels\ObservableAndCommand.cs" />
     <Compile Include="ViewModels\RuleGroupEditorViewModel.cs" />
+    <Compile Include="Win11WindowChrome.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\StorageCleaner.Core\StorageCleaner.Core.csproj">

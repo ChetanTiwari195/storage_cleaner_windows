@@ -31,9 +31,9 @@ namespace StorageCleaner.App.Converters
 
     public sealed class SafetyToBrushConverter : IValueConverter
     {
-        private static readonly SolidColorBrush SafeBrush = CreateFrozen(22, 163, 74);
-        private static readonly SolidColorBrush ReviewBrush = CreateFrozen(217, 119, 6);
-        private static readonly SolidColorBrush ProtectedBrush = CreateFrozen(220, 38, 38);
+        private static readonly SolidColorBrush SafeBrush = CreateFrozen(15, 123, 15);
+        private static readonly SolidColorBrush ReviewBrush = CreateFrozen(157, 93, 0);
+        private static readonly SolidColorBrush ProtectedBrush = CreateFrozen(196, 43, 28);
 
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
@@ -65,9 +65,9 @@ namespace StorageCleaner.App.Converters
 
     public sealed class SafetyToBgBrushConverter : IValueConverter
     {
-        private static readonly SolidColorBrush SafeBg = CreateFrozen(220, 252, 231);
-        private static readonly SolidColorBrush ReviewBg = CreateFrozen(254, 243, 199);
-        private static readonly SolidColorBrush ProtectedBg = CreateFrozen(254, 226, 226);
+        private static readonly SolidColorBrush SafeBg = CreateFrozen(223, 246, 221);
+        private static readonly SolidColorBrush ReviewBg = CreateFrozen(255, 244, 206);
+        private static readonly SolidColorBrush ProtectedBg = CreateFrozen(253, 231, 233);
 
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
