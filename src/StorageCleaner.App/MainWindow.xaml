@@ -5,6 +5,7 @@
         xmlns:ctrl="clr-namespace:StorageCleaner.App.Controls"
         xmlns:vm="clr-namespace:StorageCleaner.App.ViewModels"
         Title="Storage Analyzer &amp; Cleaner"
+        Icon="pack://application:,,,/Resources/app.ico"
         Width="1320" Height="820"
         MinWidth="1020" MinHeight="640"
         WindowStartupLocation="CenterScreen"
