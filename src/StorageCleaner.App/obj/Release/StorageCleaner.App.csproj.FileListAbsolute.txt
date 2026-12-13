@@ -1,0 +1,16 @@
+d:\storage_cleaner\src\StorageCleaner.App\bin\Release\Config\rules.json
+d:\storage_cleaner\src\StorageCleaner.App\bin\Release\StorageCleaner.exe
+d:\storage_cleaner\src\StorageCleaner.App\bin\Release\StorageCleaner.pdb
+d:\storage_cleaner\src\StorageCleaner.App\bin\Release\StorageCleaner.Core.dll
+d:\storage_cleaner\src\StorageCleaner.App\bin\Release\StorageCleaner.Core.pdb
+d:\storage_cleaner\src\StorageCleaner.App\obj\Release\StorageCleaner.App.csprojResolveAssemblyReference.cache
+d:\storage_cleaner\src\StorageCleaner.App\obj\Release\App.baml
+d:\storage_cleaner\src\StorageCleaner.App\obj\Release\MainWindow.g.cs
+d:\storage_cleaner\src\StorageCleaner.App\obj\Release\App.g.cs
+d:\storage_cleaner\src\StorageCleaner.App\obj\Release\GeneratedInternalTypeHelper.g.cs
+d:\storage_cleaner\src\StorageCleaner.App\obj\Release\StorageCleaner_MarkupCompile.cache
+d:\storage_cleaner\src\StorageCleaner.App\obj\Release\StorageCleaner_MarkupCompile.lref
+d:\storage_cleaner\src\StorageCleaner.App\obj\Release\MainWindow.baml
+d:\storage_cleaner\src\StorageCleaner.App\obj\Release\StorageCleaner.g.resources
+d:\storage_cleaner\src\StorageCleaner.App\obj\Release\StorageCleaner.exe
+d:\storage_cleaner\src\StorageCleaner.App\obj\Release\StorageCleaner.pdb

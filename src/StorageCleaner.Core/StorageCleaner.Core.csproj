@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Release</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{A1E6F3C0-4A3F-4E91-9A25-3D4C8522E101}</ProjectGuid>
+    <OutputType>Library</OutputType>
+    <AppDesignerFolder>Properties</AppDesignerFolder>
+    <RootNamespace>StorageCleaner.Core</RootNamespace>
+    <AssemblyName>StorageCleaner.Core</AssemblyName>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <TargetFrameworkProfile />
+    <FileAlignment>512</FileAlignment>
+    <FrameworkPathOverride>C:\Windows\Microsoft.NET\Framework64\v4.0.30319</FrameworkPathOverride>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\Debug\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\Release\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Microsoft.VisualBasic" />
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Web.Extensions" />
+    <Reference Include="Microsoft.CSharp" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Models\ClassificationRulesConfig.cs" />
+    <Compile Include="Models\CleanupModels.cs" />
+    <Compile Include="Models\DriveSummary.cs" />
+    <Compile Include="Models\Enums.cs" />
+    <Compile Include="Models\FolderNode.cs" />
+    <Compile Include="Models\Phase5Models.cs" />
+    <Compile Include="Models\ScannedFileItem.cs" />
+    <Compile Include="Models\ScanResult.cs" />
+    <Compile Include="Services\ClassificationEngine.cs" />
+    <Compile Include="Services\CleanupEngine.cs" />
+    <Compile Include="Services\DriveService.cs" />
+    <Compile Include="Services\DuplicateDetector.cs" />
+    <Compile Include="Services\LocalHistoryStore.cs" />
+    <Compile Include="Services\PathHelper.cs" />
+    <Compile Include="Services\RulesConfigLoader.cs" />
+    <Compile Include="Services\ScanExporter.cs" />
+    <Compile Include="Services\StorageScanner.cs" />
+    <Compile Include="Services\Win32Enumerator.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="Config\rules.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+  <Import Project="C:\Windows\Microsoft.NET\Framework64\v4.0.30319\Microsoft.CSharp.targets" />
+</Project>

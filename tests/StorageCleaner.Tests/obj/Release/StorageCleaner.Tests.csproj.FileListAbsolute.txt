@@ -1,0 +1,8 @@
+d:\storage_cleaner\tests\StorageCleaner.Tests\bin\Release\Config\rules.json
+d:\storage_cleaner\tests\StorageCleaner.Tests\bin\Release\StorageCleaner.Tests.exe
+d:\storage_cleaner\tests\StorageCleaner.Tests\bin\Release\StorageCleaner.Tests.pdb
+d:\storage_cleaner\tests\StorageCleaner.Tests\bin\Release\StorageCleaner.Core.dll
+d:\storage_cleaner\tests\StorageCleaner.Tests\bin\Release\StorageCleaner.Core.pdb
+d:\storage_cleaner\tests\StorageCleaner.Tests\obj\Release\StorageCleaner.Tests.csprojResolveAssemblyReference.cache
+d:\storage_cleaner\tests\StorageCleaner.Tests\obj\Release\StorageCleaner.Tests.exe
+d:\storage_cleaner\tests\StorageCleaner.Tests\obj\Release\StorageCleaner.Tests.pdb

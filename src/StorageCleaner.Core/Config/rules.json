@@ -1,0 +1,113 @@
+{
+  "version": "1.0",
+  "largeFileThresholdMB": 100,
+  "largeFolderThresholdMB": 500,
+  "maxWorkerThreads": 4,
+  "protectedPaths": [
+    "C:\\Windows",
+    "C:\\Program Files",
+    "C:\\Program Files (x86)",
+    "C:\\ProgramData\\Microsoft",
+    "C:\\Recovery",
+    "C:\\$Recycle.Bin",
+    "C:\\System Volume Information",
+    "C:\\Boot",
+    "C:\\EFI"
+  ],
+  "protectedExtensions": [
+    ".sys",
+    ".dll",
+    ".exe",
+    ".msi",
+    ".drv",
+    ".ocx",
+    ".cpl",
+    ".efi",
+    ".cat",
+    ".mui"
+  ],
+  "applicationPathFragments": [
+    "\\Program Files\\",
+    "\\Program Files (x86)\\",
+    "\\AppData\\Local\\Programs\\",
+    "\\WindowsApps\\"
+  ],
+  "temporaryPathFragments": [
+    "\\AppData\\Local\\Temp",
+    "\\Windows\\Temp",
+    "\\Local Settings\\Temp",
+    "\\Temp\\"
+  ],
+  "temporaryExtensions": [
+    ".tmp",
+    ".temp",
+    ".bak",
+    ".old",
+    ".part",
+    ".crdownload",
+    ".dmp"
+  ],
+  "cachePathFragments": [
+    "\\AppData\\Local\\Microsoft\\Windows\\INetCache",
+    "\\AppData\\Local\\Microsoft\\Windows\\Explorer",
+    "\\AppData\\Local\\Google\\Chrome\\User Data\\Default\\Cache",
+    "\\AppData\\Local\\Google\\Chrome\\User Data\\Default\\Code Cache",
+    "\\AppData\\Local\\Microsoft\\Edge\\User Data\\Default\\Cache",
+    "\\AppData\\Local\\Microsoft\\Edge\\User Data\\Default\\Code Cache",
+    "\\AppData\\Local\\Mozilla\\Firefox\\Profiles",
+    "\\AppData\\Local\\npm-cache",
+    "\\AppData\\Local\\pip\\Cache",
+    "\\AppData\\Local\\NuGet\\v3-cache",
+    "\\AppData\\Local\\Temp\\Cache",
+    "\\Cache\\",
+    "\\Caches\\",
+    "\\Code Cache\\",
+    "\\GPUCache\\",
+    "\\ShaderCache\\"
+  ],
+  "cacheExtensions": [
+    ".cache",
+    ".thumbcache"
+  ],
+  "logPathFragments": [
+    "\\Logs\\",
+    "\\CrashDumps\\",
+    "\\Minidump\\",
+    "\\AppData\\Local\\CrashDumps"
+  ],
+  "logExtensions": [
+    ".log",
+    ".etl",
+    ".mdmp",
+    ".hdmp",
+    ".wer"
+  ],
+  "downloadPathFragments": [
+    "\\Downloads\\"
+  ],
+  "userDocumentExtensions": [
+    ".pdf",
+    ".doc",
+    ".docx",
+    ".xls",
+    ".xlsx",
+    ".ppt",
+    ".pptx",
+    ".txt",
+    ".md",
+    ".csv",
+    ".jpg",
+    ".jpeg",
+    ".png",
+    ".gif",
+    ".webp",
+    ".mp4",
+    ".mkv",
+    ".mov",
+    ".mp3",
+    ".wav",
+    ".zip",
+    ".7z",
+    ".rar"
+  ]
+}

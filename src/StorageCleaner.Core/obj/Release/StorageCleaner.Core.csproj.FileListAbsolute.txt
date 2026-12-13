@@ -1,0 +1,6 @@
+d:\storage_cleaner\src\StorageCleaner.Core\bin\Release\Config\rules.json
+d:\storage_cleaner\src\StorageCleaner.Core\bin\Release\StorageCleaner.Core.dll
+d:\storage_cleaner\src\StorageCleaner.Core\bin\Release\StorageCleaner.Core.pdb
+d:\storage_cleaner\src\StorageCleaner.Core\obj\Release\StorageCleaner.Core.csprojResolveAssemblyReference.cache
+d:\storage_cleaner\src\StorageCleaner.Core\obj\Release\StorageCleaner.Core.dll
+d:\storage_cleaner\src\StorageCleaner.Core\obj\Release\StorageCleaner.Core.pdb
